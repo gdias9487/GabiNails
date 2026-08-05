@@ -1,69 +1,268 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import {
+  CalendarHeart,
+  Clock,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAppData } from "@/hooks/use-app-data";
+import { formatCurrency, formatDuration } from "@/lib/formatters";
+import { whatsappUrl } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
+
+const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+export default function HomePage() {
+  const { settings, services } = useAppData();
+  const activeServices = services.filter((s) => s.active);
+  const wa = whatsappUrl(
+    settings.phone || BRAND.whatsapp,
+    settings.whatsappMessage
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="bg-atmosphere min-h-screen">
+      {/* Nav */}
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/70 bg-[var(--color-background)]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+          <Link href="/" className="font-display text-xl font-semibold tracking-tight text-[var(--color-foreground)]">
+            {settings.businessName || BRAND.businessName}
+          </Link>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <a href="#servicos">Serviços</a>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/agendar">Agendar</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero — brand first, one composition */}
+      <section className="relative overflow-hidden">
+        <div className="bg-hero-pattern absolute inset-0 opacity-90" aria-hidden />
+        <div className="relative mx-auto flex min-h-[88vh] max-w-5xl flex-col justify-end px-4 pb-16 pt-24 text-white md:pb-20">
+          <p className="animate-fade-up font-display text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
+            {settings.businessName || BRAND.businessName}
+          </p>
+          <p className="animate-fade-up animate-delay-1 mt-5 max-w-md text-base font-light leading-relaxed text-white/85 sm:text-lg">
+            {BRAND.tagline}. Agende online em poucos passos e reserve seu horário com sinal.
+          </p>
+          <div className="animate-fade-up animate-delay-2 mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="bg-white text-[var(--color-foreground)] hover:bg-white/90">
+              <Link href="/agendar">
+                <CalendarHeart className="h-5 w-5" />
+                Agendar horário
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-white/40 bg-transparent text-white hover:bg-white/10"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="h-5 w-5" />
+                WhatsApp
+              </a>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Services */}
+      <section id="servicos" className="mx-auto max-w-5xl px-4 py-20">
+        <div className="mb-10 max-w-lg">
+          <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            Serviços
+          </h2>
+          <p className="mt-2 text-[var(--color-muted-foreground)]">
+            Escolha o cuidado ideal para suas unhas. Duração e valores estimados.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(activeServices.length ? activeServices : []).map((service, i) => (
+            <article
+              key={service.id}
+              className="animate-fade-up rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-[0_8px_30px_rgba(42,36,34,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_36px_rgba(42,36,34,0.08)]"
+              style={{ animationDelay: `${i * 0.06}s` }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-display text-xl font-medium">{service.name}</h3>
+                <span className="shrink-0 text-sm font-semibold text-[var(--color-primary)]">
+                  {formatCurrency(service.price)}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+                {service.description}
+              </p>
+              <p className="mt-4 flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
+                <Clock className="h-3.5 w-3.5" />
+                {formatDuration(service.durationMinutes)}
+              </p>
+            </article>
+          ))}
+          {!activeServices.length && (
+            <p className="text-sm text-[var(--color-muted-foreground)] col-span-full">
+              Carregando serviços...
+            </p>
+          )}
         </div>
-      </main>
+      </section>
+
+      {/* How it works */}
+      <section className="border-y border-[var(--color-border)] bg-white/60 py-20">
+        <div className="mx-auto max-w-5xl px-4">
+          <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            Como funciona
+          </h2>
+          <p className="mt-2 max-w-md text-[var(--color-muted-foreground)]">
+            Agendamento simples, transparente e sem filas de mensagens.
+          </p>
+          <ol className="mt-10 grid gap-6 sm:grid-cols-3">
+            {[
+              {
+                icon: Sparkles,
+                title: "Escolha o serviço",
+                text: "Selecione o atendimento e personalize com adicionais.",
+              },
+              {
+                icon: CalendarHeart,
+                title: "Reserve o horário",
+                text: "Veja apenas horários realmente disponíveis na agenda.",
+              },
+              {
+                icon: Wallet,
+                title: "Pague o sinal",
+                text: `Confirme com Pix do sinal de ${formatCurrency(settings.depositAmount)} e pronto.`,
+              },
+            ].map((step, i) => (
+              <li key={step.title} className="relative pl-2">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+                  <step.icon className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+                  Passo {i + 1}
+                </p>
+                <h3 className="mt-1 font-display text-xl font-medium">{step.title}</h3>
+                <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Deposit & policy */}
+      <section className="mx-auto max-w-5xl px-4 py-20">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+              <Wallet className="h-5 w-5" />
+            </div>
+            <h2 className="font-display text-2xl font-medium">Sinal de reserva</h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              Para garantir o horário, cobramos um sinal de{" "}
+              <strong className="text-[var(--color-foreground)]">
+                {formatCurrency(settings.depositAmount)}
+              </strong>{" "}
+              via Pix. O valor restante é pago no atendimento. Se o serviço custar menos
+              que o sinal, o sinal fica limitado ao valor total.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <h2 className="font-display text-2xl font-medium">Cancelamento</h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              {settings.cancellationPolicy}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Location & hours */}
+      <section className="border-t border-[var(--color-border)] bg-white/70 py-20">
+        <div className="mx-auto grid max-w-5xl gap-10 px-4 md:grid-cols-2">
+          <div>
+            <h2 className="font-display text-3xl font-medium">Visite o studio</h2>
+            <p className="mt-4 flex items-start gap-2 text-sm text-[var(--color-muted-foreground)]">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+              <span>
+                {settings.address}
+                {settings.addressComplement ? (
+                  <>
+                    <br />
+                    {settings.addressComplement}
+                  </>
+                ) : null}
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
+              Atendimento com {settings.professionalName}
+            </p>
+            <Button asChild className="mt-6">
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="h-4 w-4" />
+                Falar no WhatsApp
+              </a>
+            </Button>
+          </div>
+          <div>
+            <h3 className="font-display text-2xl font-medium">Horários</h3>
+            <ul className="mt-4 space-y-2">
+              {settings.schedule.map((day) => (
+                <li
+                  key={day.dayOfWeek}
+                  className="flex items-center justify-between rounded-xl bg-[var(--color-muted)]/60 px-4 py-2.5 text-sm"
+                >
+                  <span className="font-medium">{DAY_NAMES[day.dayOfWeek]}</span>
+                  <span className="text-[var(--color-muted-foreground)]">
+                    {day.open ? `${day.openTime} – ${day.closeTime}` : "Fechado"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {settings.lunchBreak.enabled && (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                Intervalo de almoço: {settings.lunchBreak.startTime} –{" "}
+                {settings.lunchBreak.endTime}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="mx-auto max-w-5xl px-4 py-16 text-center">
+        <h2 className="font-display text-3xl font-medium sm:text-4xl">
+          Pronta para agendar?
+        </h2>
+        <p className="mx-auto mt-3 max-w-md text-[var(--color-muted-foreground)]">
+          Reserve seu horário em minutos e receba a confirmação na hora.
+        </p>
+        <Button asChild size="lg" className="mt-8">
+          <Link href="/agendar">Agendar horário</Link>
+        </Button>
+      </section>
+
+      <footer className="border-t border-[var(--color-border)] py-8">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 text-center text-sm text-[var(--color-muted-foreground)] sm:flex-row sm:text-left">
+          <p>
+            © {new Date().getFullYear()} {settings.businessName}. Todos os direitos reservados.
+          </p>
+          <Link href="/admin" className="hover:text-[var(--color-primary)]">
+            Área da profissional
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

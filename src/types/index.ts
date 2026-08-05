@@ -1,0 +1,136 @@
+export type AppointmentStatus =
+  | "pending_payment"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "expired"
+  | "no_show";
+
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  durationMinutes: number;
+  bufferMinutes: number;
+  active: boolean;
+}
+
+export interface ServiceOption {
+  id: string;
+  name: string;
+  description?: string;
+  priceAdjustment: number;
+  durationAdjustmentMinutes: number;
+  active: boolean;
+  /** Empty array means available for all services */
+  serviceIds: string[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  createdAt: string;
+}
+
+export interface Appointment {
+  id: string;
+  code: string;
+  customerId: string;
+  serviceId: string;
+  optionIds: string[];
+  startAt: string;
+  endAt: string;
+  status: AppointmentStatus;
+  totalPrice: number;
+  depositAmount: number;
+  notes?: string;
+  expiresAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  history: AppointmentHistoryEntry[];
+}
+
+export interface AppointmentHistoryEntry {
+  id: string;
+  at: string;
+  action: string;
+  detail?: string;
+}
+
+export interface BlockedPeriod {
+  id: string;
+  startAt: string;
+  endAt: string;
+  reason: string;
+  notes?: string;
+}
+
+export interface DaySchedule {
+  dayOfWeek: number; // 0 = Sunday
+  open: boolean;
+  openTime: string; // "09:00"
+  closeTime: string; // "18:00"
+}
+
+export interface LunchBreak {
+  enabled: boolean;
+  startTime: string;
+  endTime: string;
+}
+
+export interface StudioSettings {
+  businessName: string;
+  professionalName: string;
+  phone: string;
+  email: string;
+  address: string;
+  addressComplement?: string;
+  depositAmount: number;
+  availableDaysAhead: number;
+  minAdvanceHours: number;
+  slotIntervalMinutes: number;
+  schedule: DaySchedule[];
+  lunchBreak: LunchBreak;
+  cancellationPolicy: string;
+  whatsappMessage: string;
+}
+
+export interface AdminSession {
+  email: string;
+  loggedInAt: string;
+}
+
+export interface AppData {
+  version: number;
+  services: Service[];
+  options: ServiceOption[];
+  customers: Customer[];
+  appointments: Appointment[];
+  blockedPeriods: BlockedPeriod[];
+  settings: StudioSettings;
+  initializedAt: string;
+}
+
+export interface TimeSlot {
+  start: Date;
+  end: Date;
+  label: string;
+}
+
+export interface BookingDraft {
+  serviceId: string | null;
+  optionIds: string[];
+  date: string | null;
+  startAt: string | null;
+  customer: {
+    name: string;
+    phone: string;
+    email: string;
+    notes: string;
+    acceptedPolicy: boolean;
+  };
+  appointmentId?: string;
+}

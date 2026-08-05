@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GabiNails
 
-## Getting Started
+Protótipo funcional de agendamento para **Gabi Barros Nails**, com área pública para clientes e painel administrativo. Dados mockados em `localStorage`, prontos para evolução com API + PostgreSQL.
 
-First, run the development server:
+## Requisitos
+
+- Node.js 20+ (recomendado)
+- npm 10+
+
+## Como instalar
+
+```bash
+npm install
+```
+
+## Como executar
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Outros comandos
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run test
+npm run build
+```
 
-## Learn More
+## Painel administrativo
 
-To learn more about Next.js, take a look at the following resources:
+Acesse `/admin` diretamente — nesta versão do protótipo **não há login** (e-mail/senha desabilitados). A autenticação real pode ser adicionada depois.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estrutura do projeto
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+src/
+├── app/                  # Rotas App Router (pública + admin)
+├── components/
+│   ├── admin/            # Shell, agenda, formulários do painel
+│   ├── booking/          # (fluxo embutido em /agendar)
+│   └── ui/               # Componentes estilo shadcn/ui
+├── data/seed.ts          # Dados iniciais do protótipo
+├── hooks/                # useAppData, auth, pricing
+├── lib/
+│   ├── availability/     # Regras de horários + testes Vitest
+│   ├── brand.ts          # Identidade visual centralizada
+│   ├── formatters/
+│   ├── repositories/     # Camada de acesso aos dados
+│   ├── storage/          # Abstração do localStorage
+│   └── utils.ts
+├── schemas/              # Zod + React Hook Form
+└── types/                # Tipos TypeScript do domínio
+```
 
-## Deploy on Vercel
+## Funcionalidades implementadas
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Área pública
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Landing page com serviços, como funciona, sinal, política, endereço e horários
+- Fluxo de agendamento em 6 etapas (serviço → adicionais → data/hora → dados → revisão → Pix)
+- Resumo de preço/duração em tempo real
+- Disponibilidade considerando duração, buffer, almoço, bloqueios e agendamentos
+- Pix simulado com QR Code, copia e cola, cronômetro e botões de aprovação/cancelamento/expiração
+- Tela de confirmação com ICS e WhatsApp
+
+### Painel administrativo
+
+- Login fictício (desabilitado nesta versão — acesso direto ao painel)
+- Resumo do dia e indicadores
+- Agenda (dia / semana / lista)
+- Criar, editar, confirmar, concluir, no-show e cancelar agendamentos
+- Bloqueios manuais
+- CRUD de serviços e adicionais
+- Lista de clientes com histórico
+- Configurações da agenda (refletidas na área pública)
+- Restaurar dados iniciais do protótipo
+- Notificações simuladas (toast)
+
+### Persistência
+
+Tudo é salvo no `localStorage` via `dataStore` (`src/lib/repositories/data-store.ts`). Recarregar a página mantém os dados.
+
+## Limitações do protótipo
+
+- Sem Supabase / banco real
+- Sem Mercado Pago / Pix real
+- Sem WhatsApp API / e-mail real
+- Sem autenticação real
+- Sem webhooks ou reembolso
+- Agenda sem biblioteca de calendário externa (visão própria)
+- Conflitos de edição concorrente não se aplicam (single-browser)
+
+## Como substituir os mocks por uma API
+
+1. Manter os tipos em `src/types`.
+2. Trocar `dataStore` por implementações HTTP (ex.: `fetch('/api/appointments')`) preservando a mesma interface pública.
+3. Mover regras de disponibilidade (`src/lib/availability`) para o backend, reutilizando os testes.
+4. Persistência: PostgreSQL (tabelas `services`, `service_options`, `customers`, `appointments`, `blocked_periods`, `settings`).
+5. Pagamentos: criar reserva `pending_payment`, integrar Mercado Pago Pix e webhook para `confirmed` / `expired`.
+6. Auth: substituir sessão fictícia por cookies/JWT (ex.: NextAuth ou Supabase Auth).
+
+O ponto único de troca recomendado é `src/lib/repositories/data-store.ts`.
+
+## Identidade visual
+
+Nome do negócio: **Gabi Barros Nails**. Cores, tipografia e textos de marca ficam em `src/lib/brand.ts` e variáveis CSS em `src/app/globals.css`.
+
+## Decisões de simplificação
+
+- Formulário de agendamento público vive em uma página client (`/agendar`) com etapas locais, em vez de rotas por step.
+- Buffer do serviço é aplicado ao final dos agendamentos existentes na geração de slots.
+- Datas dos mocks de ocupação são relativas a “hoje/amanhã” para o protótipo permanecer demonstrável em qualquer dia.
