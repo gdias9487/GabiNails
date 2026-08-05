@@ -18,7 +18,7 @@ import type {
   StudioSettings,
 } from "@/types";
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 function at(dayOffset: number, hours: number, minutes = 0): Date {
   const base = startOfDay(addDays(new Date(), dayOffset));

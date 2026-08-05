@@ -6,11 +6,11 @@ export const BRAND = {
   businessName: "Gabi Barros Nails",
   professionalName: "Gabi Barros",
   tagline: "Beleza nas unhas, cuidado em cada detalhe",
-  phone: "(81) 98765-4321",
+  phone: "(81) 99999-9999",
   email: "contato@gabibarrosnails.com",
   address: "Rua José Veloso, 31A — San Martin, Recife — PE",
   addressComplement: "1º andar",
-  whatsapp: "81987654321",
+  whatsapp: "81999999999",
   depositDefault: 40,
   colors: {
     background: "#FBF8F6",

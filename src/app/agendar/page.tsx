@@ -686,7 +686,7 @@ export default function AgendarPage() {
                 <Input
                   id="phone"
                   inputMode="tel"
-                  placeholder="(81) 98765-4321"
+                  placeholder="(81) 99999-9999"
                   {...form.register("phone")}
                   onChange={(e) =>
                     form.setValue("phone", formatPhoneBR(e.target.value), {
