@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarHeart,
@@ -25,14 +26,18 @@ export default function HomePage() {
     settings.phone || BRAND.whatsapp,
     settings.whatsappMessage
   );
+  const businessName = settings.businessName || BRAND.businessName;
 
   return (
     <div className="bg-atmosphere min-h-screen">
       {/* Nav */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/70 bg-[var(--color-background)]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <Link href="/" className="font-display text-xl font-semibold tracking-tight text-[var(--color-foreground)]">
-            {settings.businessName || BRAND.businessName}
+          <Link
+            href="/"
+            className="font-display max-w-[60%] truncate text-lg font-semibold tracking-tight text-[var(--color-foreground)] sm:max-w-none sm:text-xl"
+          >
+            {businessName}
           </Link>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
@@ -45,18 +50,39 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Hero — brand first, one composition */}
-      <section className="relative overflow-hidden">
-        <div className="bg-hero-pattern absolute inset-0 opacity-90" aria-hidden />
-        <div className="relative mx-auto flex min-h-[88vh] max-w-5xl flex-col justify-end px-4 pb-16 pt-24 text-white md:pb-20">
-          <p className="animate-fade-up font-display text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
-            {settings.businessName || BRAND.businessName}
+      {/* Hero — full-bleed image + brand */}
+      <section className="relative isolate min-h-[85svh] overflow-hidden sm:min-h-[88vh]">
+        <Image
+          src="/hero-nails.png"
+          alt="Nail art em stiletto com flores 3D — Gabi Barros Nails"
+          fill
+          priority
+          sizes="100vw"
+          className="animate-hero-zoom object-cover object-[center_28%] sm:object-center"
+        />
+        {/* Soft gradients for text contrast — no badges/overlays */}
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#1a1210]/90 via-[#1a1210]/35 to-[#1a1210]/45"
+          aria-hidden
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#1a1210]/55 via-transparent to-transparent max-sm:from-[#1a1210]/25"
+          aria-hidden
+        />
+
+        <div className="relative z-10 mx-auto flex min-h-[85svh] w-full max-w-5xl flex-col justify-end px-4 pb-14 pt-28 text-white sm:min-h-[88vh] sm:pb-20">
+          <p className="animate-fade-up font-display text-4xl font-medium leading-[1.05] tracking-tight break-words drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)] sm:text-6xl md:text-7xl">
+            {businessName}
           </p>
-          <p className="animate-fade-up animate-delay-1 mt-5 max-w-md text-base font-light leading-relaxed text-white/85 sm:text-lg">
+          <p className="animate-fade-up animate-delay-1 mt-4 max-w-md text-base font-light leading-relaxed text-white/90 sm:mt-5 sm:text-lg">
             {BRAND.tagline}. Agende online em poucos passos e reserve seu horário com sinal.
           </p>
-          <div className="animate-fade-up animate-delay-2 mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="bg-white text-[var(--color-foreground)] hover:bg-white/90">
+          <div className="animate-fade-up animate-delay-2 mt-8 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button
+              asChild
+              size="lg"
+              className="w-full bg-white text-[var(--color-foreground)] shadow-lg hover:bg-white/90 sm:w-auto"
+            >
               <Link href="/agendar">
                 <CalendarHeart className="h-5 w-5" />
                 Agendar horário
@@ -66,7 +92,7 @@ export default function HomePage() {
               asChild
               size="lg"
               variant="outline"
-              className="border-white/40 bg-transparent text-white hover:bg-white/10"
+              className="w-full border-white/50 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 sm:w-auto"
             >
               <a href={wa} target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="h-5 w-5" />
@@ -110,7 +136,7 @@ export default function HomePage() {
             </article>
           ))}
           {!activeServices.length && (
-            <p className="text-sm text-[var(--color-muted-foreground)] col-span-full">
+            <p className="col-span-full text-sm text-[var(--color-muted-foreground)]">
               Carregando serviços...
             </p>
           )}

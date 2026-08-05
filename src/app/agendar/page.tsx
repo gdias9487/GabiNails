@@ -237,7 +237,7 @@ export default function AgendarPage() {
       historyAction: "Reserva temporária criada",
     });
 
-    const fakePix = `00020126580014BR.GOV.BCB.PIX0136${generateId("pix")}520400005303986540${depositAmount.toFixed(2)}5802BR5915GABI BARROS NAILS6009SAO PAULO62070503***6304ABCD`;
+    const fakePix = `00020126580014BR.GOV.BCB.PIX0136${generateId("pix")}520400005303986540${depositAmount.toFixed(2)}5802BR5915GABI BARROS NAILS6009RECIFE PE62070503***6304ABCD`;
     setPixCode(fakePix);
     setDraft((d) => ({ ...d, appointmentId: appointment.id }));
     setCountdown(30 * 60);
@@ -306,14 +306,8 @@ export default function AgendarPage() {
     }
   };
 
-  const SummaryCard = ({ sticky }: { sticky?: boolean }) => (
-    <aside
-      className={cn(
-        "rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-sm",
-        sticky &&
-          "fixed inset-x-0 bottom-0 z-30 rounded-none border-x-0 border-b-0 md:static md:rounded-2xl md:border"
-      )}
-    >
+  const SummaryCard = () => (
+    <aside className="rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-muted-foreground)]">
         Resumo
       </p>
@@ -325,7 +319,9 @@ export default function AgendarPage() {
         {options.length > 0 && (
           <div className="flex justify-between gap-2">
             <span className="text-[var(--color-muted-foreground)]">Adicionais</span>
-            <span className="text-right">{options.map((o) => o.name).join(", ")}</span>
+            <span className="max-w-[55%] text-right break-words">
+              {options.map((o) => o.name).join(", ")}
+            </span>
           </div>
         )}
         <div className="flex justify-between gap-2">
@@ -350,6 +346,34 @@ export default function AgendarPage() {
     </aside>
   );
 
+  const mobileContinue = (() => {
+    if (step === 1) {
+      return { label: "Continuar", disabled: false, onClick: goNext };
+    }
+    if (step === 2) {
+      return {
+        label: "Continuar",
+        disabled: !draft.startAt,
+        onClick: goNext,
+      };
+    }
+    if (step === 3) {
+      return {
+        label: "Continuar",
+        disabled: false,
+        onClick: () => form.handleSubmit(onCustomerSubmit)(),
+      };
+    }
+    if (step === 4) {
+      return {
+        label: "Confirmar e gerar Pix",
+        disabled: !service || !draft.startAt,
+        onClick: createPendingReservation,
+      };
+    }
+    return null;
+  })();
+
   if (!ready || !data.services.length) {
     return (
       <div className="bg-atmosphere min-h-screen">
@@ -360,9 +384,15 @@ export default function AgendarPage() {
 
   const mm = String(Math.floor(countdown / 60)).padStart(2, "0");
   const ss = String(countdown % 60).padStart(2, "0");
+  const showMobileBar = step > 0 && step < 5;
 
   return (
-    <div className="bg-atmosphere min-h-screen pb-36 md:pb-12">
+    <div
+      className={cn(
+        "bg-atmosphere min-h-screen md:pb-12",
+        showMobileBar ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]" : "pb-8"
+      )}
+    >
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/70 bg-[var(--color-background)]/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
           {step === 0 ? (
@@ -471,7 +501,7 @@ export default function AgendarPage() {
 
           {/* Step 2: Options */}
           {step === 1 && (
-            <div className="space-y-3 animate-fade-up">
+            <div className="space-y-3 animate-fade-up pb-2">
               <h1 className="font-display text-2xl font-medium">
                 Personalize o atendimento
               </h1>
@@ -524,7 +554,7 @@ export default function AgendarPage() {
                   );
                 })}
               </div>
-              <Button className="mt-4 w-full" onClick={goNext}>
+              <Button className="mt-4 hidden w-full md:inline-flex" onClick={goNext}>
                 Continuar
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -619,7 +649,7 @@ export default function AgendarPage() {
               )}
 
               <Button
-                className="w-full"
+                className="mt-4 hidden w-full md:inline-flex"
                 disabled={!draft.startAt}
                 onClick={goNext}
               >
@@ -632,6 +662,7 @@ export default function AgendarPage() {
           {/* Step 4: Customer data */}
           {step === 3 && (
             <form
+              id="customer-form"
               onSubmit={form.handleSubmit(onCustomerSubmit)}
               className="space-y-4 animate-fade-up"
             >
@@ -655,7 +686,7 @@ export default function AgendarPage() {
                 <Input
                   id="phone"
                   inputMode="tel"
-                  placeholder="(11) 98765-4321"
+                  placeholder="(81) 98765-4321"
                   {...form.register("phone")}
                   onChange={(e) =>
                     form.setValue("phone", formatPhoneBR(e.target.value), {
@@ -714,7 +745,7 @@ export default function AgendarPage() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="hidden w-full md:inline-flex">
                 Continuar
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -755,7 +786,7 @@ export default function AgendarPage() {
                   </div>
                 ))}
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="hidden gap-2 md:flex md:flex-col lg:flex-row">
                 <Button variant="outline" className="flex-1" onClick={() => setStep(0)}>
                   Voltar e editar
                 </Button>
@@ -763,12 +794,19 @@ export default function AgendarPage() {
                   Confirmar e gerar Pix
                 </Button>
               </div>
+              <Button
+                variant="outline"
+                className="w-full md:hidden"
+                onClick={() => setStep(0)}
+              >
+                Voltar e editar
+              </Button>
             </div>
           )}
 
           {/* Step 6: Pix */}
           {step === 5 && (
-            <div className="space-y-4 animate-fade-up">
+            <div className="space-y-4 animate-fade-up pb-6">
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 Seu horário está <strong>temporariamente reservado</strong>. Conclua o
                 pagamento do sinal em até 30 minutos.
@@ -825,9 +863,31 @@ export default function AgendarPage() {
         )}
       </main>
 
-      {step > 0 && step < 5 && (
-        <div className="md:hidden">
-          <SummaryCard sticky />
+      {showMobileBar && mobileContinue && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(42,36,34,0.08)] backdrop-blur-md md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mb-3 flex items-end justify-between gap-3 text-sm">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-[var(--color-muted-foreground)]">
+                {service?.name ?? "Serviço"}
+                {durationMinutes ? ` · ${formatDuration(durationMinutes)}` : ""}
+              </p>
+              <p className="font-semibold">{formatCurrency(totalPrice)}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-xs text-[var(--color-muted-foreground)]">Sinal</p>
+              <p className="font-semibold text-[var(--color-primary)]">
+                {formatCurrency(depositAmount)}
+              </p>
+            </div>
+          </div>
+          <Button
+            className="w-full"
+            disabled={mobileContinue.disabled}
+            onClick={mobileContinue.onClick}
+          >
+            {mobileContinue.label}
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
       )}
     </div>

@@ -18,7 +18,7 @@ import type {
   StudioSettings,
 } from "@/types";
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 3;
 
 function at(dayOffset: number, hours: number, minutes = 0): Date {
   const base = startOfDay(addDays(new Date(), dayOffset));
@@ -160,61 +160,61 @@ export const seedCustomers: Customer[] = [
   {
     id: "cus_ana",
     name: "Ana Clara Mendes",
-    phone: "11991234567",
+    phone: "81991234567",
     email: "ana.clara@email.com",
     createdAt: iso(-30, 10),
   },
   {
     id: "cus_beatriz",
     name: "Beatriz Oliveira",
-    phone: "11992345678",
+    phone: "81992345678",
     email: "bia.oliveira@email.com",
     createdAt: iso(-28, 11),
   },
   {
     id: "cus_camila",
     name: "Camila Ferreira",
-    phone: "11993456789",
+    phone: "81993456789",
     createdAt: iso(-25, 9),
   },
   {
     id: "cus_daniela",
     name: "Daniela Souza",
-    phone: "11994567890",
+    phone: "81994567890",
     email: "dani.souza@email.com",
     createdAt: iso(-20, 14),
   },
   {
     id: "cus_elena",
     name: "Elena Martins",
-    phone: "11995678901",
+    phone: "81995678901",
     email: "elena.m@email.com",
     createdAt: iso(-18, 16),
   },
   {
     id: "cus_fernanda",
     name: "Fernanda Lima",
-    phone: "11996789012",
+    phone: "81996789012",
     createdAt: iso(-15, 10),
   },
   {
     id: "cus_gabriela",
     name: "Gabriela Rocha",
-    phone: "11997890123",
+    phone: "81997890123",
     email: "gabi.rocha@email.com",
     createdAt: iso(-12, 11),
   },
   {
     id: "cus_helena",
     name: "Helena Costa",
-    phone: "11998901234",
+    phone: "81998901234",
     email: "helena.costa@email.com",
     createdAt: iso(-10, 15),
   },
   {
     id: "cus_isabela",
     name: "Isabela Nunes",
-    phone: "11990011223",
+    phone: "81990011223",
     createdAt: iso(-8, 9),
   },
 ];

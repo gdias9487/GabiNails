@@ -77,23 +77,23 @@ export default function AgendaPage() {
   return (
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-medium">Agenda</h1>
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-medium sm:text-3xl">Agenda</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Visualize e gerencie os atendimentos
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full shrink-0 sm:w-auto">
           <Plus className="h-4 w-4" />
           Novo agendamento
         </Button>
       </div>
 
       <Tabs defaultValue="semana">
-        <TabsList>
-          <TabsTrigger value="dia">Dia</TabsTrigger>
-          <TabsTrigger value="semana">Semana</TabsTrigger>
-          <TabsTrigger value="lista">Lista</TabsTrigger>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
+          <TabsTrigger value="dia" className="flex-1 sm:flex-none">Dia</TabsTrigger>
+          <TabsTrigger value="semana" className="flex-1 sm:flex-none">Semana</TabsTrigger>
+          <TabsTrigger value="lista" className="flex-1 sm:flex-none">Lista</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dia" className="space-y-4">
@@ -152,27 +152,30 @@ export default function AgendaPage() {
         </TabsContent>
 
         <TabsContent value="semana">
-          <div className="mb-4 flex items-center gap-2">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
+              className="shrink-0"
               onClick={() => setWeekStart((d) => addDays(d, -7))}
             >
-              Semana anterior
+              Anterior
             </Button>
-            <p className="flex-1 text-center text-sm font-medium">
+            <p className="min-w-0 flex-1 text-center text-xs font-medium sm:text-sm">
               {format(weekStart, "d MMM", { locale: ptBR })} –{" "}
               {format(addDays(weekStart, 6), "d MMM yyyy", { locale: ptBR })}
             </p>
             <Button
               variant="outline"
               size="sm"
+              className="shrink-0"
               onClick={() => setWeekStart((d) => addDays(d, 7))}
             >
-              Próxima semana
+              Próxima
             </Button>
           </div>
-          <div className="grid gap-2 md:grid-cols-7">
+          <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
+            <div className="grid min-w-[640px] grid-cols-7 gap-2 md:min-w-0">
             {weekDays.map((day) => {
               const apts = data.appointments
                 .filter((a) => isSameDay(parseISO(a.startAt), day))
@@ -237,6 +240,7 @@ export default function AgendaPage() {
                 </div>
               );
             })}
+            </div>
           </div>
         </TabsContent>
 
