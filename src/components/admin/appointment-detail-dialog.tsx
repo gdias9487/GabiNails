@@ -209,7 +209,7 @@ export function AppointmentDetailDialog({
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-[#530F0E] hover:bg-[#30150E]"
               onClick={() => {
                 setStatus("cancelled", "Cancelado pela profissional");
                 setConfirmCancel(false);

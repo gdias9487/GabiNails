@@ -120,9 +120,17 @@ export interface TimeSlot {
   label: string;
 }
 
+export type ArtLevel = "none" | "simple" | "detailed" | "premium";
+
 export interface BookingDraft {
   serviceId: string | null;
   optionIds: string[];
+  /** Complexidade da arte (escolha única) */
+  artLevel: ArtLevel;
+  /** Cliente informou unhas quebradas */
+  hasBrokenNails: boolean;
+  /** Quantidade de unhas quebradas (1–10) */
+  brokenNailsCount: number;
   date: string | null;
   startAt: string | null;
   customer: {

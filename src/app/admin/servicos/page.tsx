@@ -99,7 +99,7 @@ export default function ServicosPage() {
           {data.services.map((s) => (
             <li
               key={s.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-4 py-3 shadow-sm"
             >
               <div>
                 <p className="font-medium">
@@ -145,7 +145,7 @@ export default function ServicosPage() {
               <Label htmlFor="name">Nome</Label>
               <Input id="name" {...form.register("name")} />
               {form.formState.errors.name && (
-                <p className="text-xs text-red-600">{form.formState.errors.name.message}</p>
+                <p className="text-xs text-[#530F0E]">{form.formState.errors.name.message}</p>
               )}
             </div>
             <div className="space-y-2">

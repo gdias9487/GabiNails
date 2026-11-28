@@ -107,7 +107,7 @@ export default function AdicionaisPage() {
           {data.options.map((o) => (
             <li
               key={o.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-4 py-3 shadow-sm"
             >
               <div>
                 <p className="font-medium">

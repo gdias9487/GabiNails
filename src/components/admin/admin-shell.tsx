@@ -76,7 +76,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-[var(--color-background)]">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-[var(--color-border)] bg-white lg:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[var(--color-border)] bg-[#F8E5D7] lg:flex">
         <div className="border-b border-[var(--color-border)] px-5 py-5">
           <p className="font-display text-xl font-semibold leading-tight">
             {settings.businessName}
@@ -106,7 +106,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             aria-label="Fechar menu"
             onClick={() => setOpen(false)}
           />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-white shadow-xl">
+          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-[#F8E5D7] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-4">
               <p className="font-display text-lg font-semibold">{settings.businessName}</p>
               <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Fechar">
@@ -127,7 +127,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-white/90 px-4 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[#F8E5D7]/90 px-4 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"

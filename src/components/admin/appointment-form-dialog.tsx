@@ -266,7 +266,7 @@ export function AppointmentFormDialog({
               <Label htmlFor="customerName">Nome</Label>
               <Input id="customerName" {...form.register("customerName")} />
               {form.formState.errors.customerName && (
-                <p className="text-xs text-red-600">
+                <p className="text-xs text-[#530F0E]">
                   {form.formState.errors.customerName.message}
                 </p>
               )}
@@ -369,7 +369,7 @@ export function AppointmentFormDialog({
           )}
 
           {conflict && (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p className="rounded-xl bg-[#F3A0AA] px-3 py-2 text-sm text-[#530F0E]">
               Este horário conflita com outro agendamento, bloqueio ou almoço.
             </p>
           )}

@@ -171,7 +171,7 @@ export default function BloqueiosPage() {
               </div>
             </div>
             {form.formState.errors.endTime && (
-              <p className="text-xs text-red-600">
+              <p className="text-xs text-[#530F0E]">
                 {form.formState.errors.endTime.message}
               </p>
             )}
@@ -179,7 +179,7 @@ export default function BloqueiosPage() {
               <Label htmlFor="reason">Motivo</Label>
               <select
                 id="reason"
-                className="flex h-11 w-full rounded-xl border border-[var(--color-border)] bg-white px-3 text-sm"
+                className="flex h-11 w-full rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-3 text-sm"
                 {...form.register("reason")}
               >
                 {REASONS.map((r) => (
@@ -211,7 +211,7 @@ export default function BloqueiosPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-[#530F0E] hover:bg-[#30150E]"
               onClick={() => {
                 if (deleteId) {
                   dataStore.deleteBlockedPeriod(deleteId);

@@ -67,7 +67,7 @@ export default function ClientesPage() {
       {rows.length === 0 ? (
         <EmptyState title="Nenhuma cliente ainda" />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-[#F8E5D7] shadow-sm">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-[var(--color-border)] bg-[var(--color-muted)]/50 text-xs uppercase tracking-wide text-[var(--color-muted-foreground)]">
               <tr>

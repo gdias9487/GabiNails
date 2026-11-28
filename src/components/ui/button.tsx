@@ -13,9 +13,9 @@ const buttonVariants = cva(
         secondary:
           "bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-accent-soft)]",
         outline:
-          "border border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
+          "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
         ghost: "hover:bg-[var(--color-muted)] text-[var(--color-foreground)]",
-        destructive: "bg-red-600 text-white hover:bg-red-700",
+        destructive: "bg-[var(--color-danger)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary-hover)]",
         link: "text-[var(--color-primary)] underline-offset-4 hover:underline",
       },
       size: {

@@ -189,7 +189,7 @@ export default function AgendaPage() {
               return (
                 <div
                   key={day.toISOString()}
-                  className="min-h-[180px] rounded-xl border border-[var(--color-border)] bg-white p-2"
+                  className="min-h-[180px] rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] p-2"
                 >
                   <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
                     {format(day, "EEE d", { locale: ptBR })}
@@ -303,7 +303,7 @@ function AppointmentRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 text-left shadow-sm transition hover:border-[var(--color-accent)]"
+      className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-4 py-3 text-left shadow-sm transition hover:border-[var(--color-accent)]"
     >
       <div>
         <p className="font-medium">

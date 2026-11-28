@@ -100,8 +100,8 @@ export default function ConfirmacaoClient() {
 
   return (
     <div className="bg-atmosphere flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md animate-fade-up rounded-3xl border border-[var(--color-border)] bg-white p-8 text-center shadow-[0_16px_48px_rgba(42,36,34,0.08)]">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+      <div className="w-full max-w-md animate-fade-up rounded-3xl border border-[var(--color-border)] bg-[#F8E5D7] p-8 text-center shadow-[0_16px_48px_rgba(42,36,34,0.08)]">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F8E5D7] text-[#30150E]">
           <CheckCircle2 className="h-9 w-9" />
         </div>
         <h1 className="mt-5 font-display text-3xl font-medium">

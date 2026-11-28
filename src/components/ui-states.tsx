@@ -20,7 +20,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--color-border)] bg-white/60 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--color-border)] bg-[#F8E5D7]/60 px-6 py-14 text-center">
       <h3 className="text-base font-medium text-[var(--color-foreground)]">{title}</h3>
       {description && (
         <p className="max-w-sm text-sm text-[var(--color-muted-foreground)]">{description}</p>
@@ -40,15 +40,15 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
-      <h3 className="text-base font-medium text-red-800">{title}</h3>
-      {description && <p className="text-sm text-red-700">{description}</p>}
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#530F0E] bg-[#F8E5D7] px-6 py-10 text-center">
+      <h3 className="text-base font-medium text-[#530F0E]">{title}</h3>
+      {description && <p className="text-sm text-[#530F0E]">{description}</p>}
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
           className={cn(
-            "mt-3 rounded-xl bg-red-700 px-4 py-2 text-sm text-white hover:bg-red-800"
+            "mt-3 rounded-xl bg-[#530F0E] px-4 py-2 text-sm text-[#F8E5D7] hover:bg-[#30150E]"
           )}
         >
           Tentar novamente
