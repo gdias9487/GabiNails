@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#530F0E">
+
+    <meta name="description"
+        content="Agende seu horário na Gabi Barros Nails — alongamentos, manicure e nail art à mão livre em Recife.">
+
+    <title>Agendar — Gabi Barros Nails</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <div class="announcement">
+        ✦ &nbsp; Um pouquinho de autocuidado nunca fez mal a ninguém &nbsp; ✦
+    </div>
+
+    <header class="header wrap">
+
+        <a class="logo" href="index.html" aria-label="Gabi Barros Nails — Início">
+            <i>gabi barros</i>
+            <span>nails.</span>
+        </a>
+
+        <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="navigation">
+            ☰
+        </button>
+
+        <nav id="navigation" aria-label="Menu principal">
+            <a href="index.html#home">Início</a>
+            <a href="index.html#services">Serviços</a>
+            <a href="index.html#gallery">Galeria</a>
+            <a href="index.html#about">Sobre mim</a>
+            <a class="btn btn-small" href="agendamento.html">Agendar ↗</a>
+        </nav>
+
+    </header>
+
+    <main class="booking-page">
+
+        <div class="wrap">
+
+            <form id="booking-form" class="booking-flow">
+
+                <div class="booking-intro">
+                    <p class="eyebrow">Um horarinho pra você</p>
+                    <h1>Bora agendar o seu <em>set.</em></h1>
+                    <p>
+                        Escolhe o serviço, o dia e o horário. A Gabi confirma
+                        pelo WhatsApp — o horário só fica marcado depois da resposta dela.
+                    </p>
+                </div>
+
+                <fieldset class="booking-step">
+                    <legend>Escolha o serviço</legend>
+                    <div class="service-picker">
+                        <p class="pick-group">Gel</p>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="aplicacao" data-price="170">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Aplicação em gel</strong>
+                                <small>Comprimento e formato do seu jeito.</small>
+                            </span>
+                            <span class="pick-price">R$ 170</span>
+                        </label>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="banho" data-price="125">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Banho de gel</strong>
+                                <small>Brilho e resistência, no seu tamanho.</small>
+                            </span>
+                            <span class="pick-price">R$ 125</span>
+                        </label>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="esmaltacao" data-price="80">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Esmaltação em gel</strong>
+                                <small>Cor em gel, com acabamento duradouro.</small>
+                            </span>
+                            <span class="pick-price">R$ 80</span>
+                        </label>
+                        <p class="pick-group">Manutenção</p>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="manutencao-gel" data-price="115">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Manutenção gel</strong>
+                                <small>O alongamento em dia.</small>
+                            </span>
+                            <span class="pick-price">R$ 115</span>
+                        </label>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="manutencao-banho" data-price="105">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Manutenção banho</strong>
+                                <small>O banho de gel renovado.</small>
+                            </span>
+                            <span class="pick-price">R$ 105</span>
+                        </label>
+                        <p class="pick-group">Nail art</p>
+                        <label class="pick-card">
+                            <input type="radio" name="service" value="art" data-levels="true">
+                            <span class="pick-mark" aria-hidden="true"></span>
+                            <span class="pick-copy">
+                                <strong>Nail art à mão livre</strong>
+                                <small>O valor sobe com o nível de detalhe.</small>
+                            </span>
+                            <span class="pick-price">níveis</span>
+                        </label>
+                    </div>
+
+                    <div class="extra-list">
+                        <p class="pick-group">Extras</p>
+                        <label class="extra-check">
+                            <input type="checkbox" name="extra" value="remocao" data-price="60">
+                            <span class="pick-copy">
+                                <strong>Remoção</strong>
+                                <small>Tirar o gel com cuidado.</small>
+                            </span>
+                            <span class="pick-price">R$ 60</span>
+                        </label>
+                        <div class="extra-check">
+                            <label>
+                                <input type="checkbox" name="extra" value="remocao-aplicacao" data-price="20"
+                                    data-per="unha">
+                                <span class="pick-copy">
+                                    <strong>Remoção para aplicação</strong>
+                                    <small>R$ 20 por unha.</small>
+                                </span>
+                            </label>
+                            <span class="qty">
+                                <button type="button" data-step="-1" aria-label="Menos uma unha na remoção">−</button>
+                                <input type="number" value="1" min="1" max="10" inputmode="numeric"
+                                    aria-label="Quantidade de unhas na remoção para aplicação">
+                                <button type="button" data-step="1" aria-label="Mais uma unha na remoção">+</button>
+                            </span>
+                            <span class="pick-price">R$ 20 / unha</span>
+                        </div>
+                        <div class="extra-check">
+                            <label>
+                                <input type="checkbox" name="extra" value="recolocacao" data-price="10" data-per="unha">
+                                <span class="pick-copy">
+                                    <strong>Recolocação de unha</strong>
+                                    <small>R$ 10 por unha.</small>
+                                </span>
+                            </label>
+                            <span class="qty">
+                                <button type="button" data-step="-1"
+                                    aria-label="Menos uma unha na recolocação">−</button>
+                                <input type="number" value="1" min="1" max="10" inputmode="numeric"
+                                    aria-label="Quantidade de unhas na recolocação">
+                                <button type="button" data-step="1" aria-label="Mais uma unha na recolocação">+</button>
+                            </span>
+                            <span class="pick-price">R$ 10 / unha</span>
+                        </div>
+                        <label class="extra-check">
+                            <input id="long" type="checkbox" name="extra" value="long" data-price="20">
+                            <span class="pick-copy">
+                                <strong>Unhas longas</strong>
+                                <small>Acrescenta no serviço escolhido.</small>
+                            </span>
+                            <span class="pick-price">+ R$ 20</span>
+                        </label>
+                    </div>
+
+                    <fieldset class="art-levels" id="art-levels" hidden>
+                        <legend>Nível da nail art</legend>
+                        <div class="service-picker">
+                            <label class="pick-card">
+                                <input type="radio" name="art-level" value="delicada" data-price="150">
+                                <span class="pick-mark" aria-hidden="true"></span>
+                                <span class="pick-copy">
+                                    <strong>Nível 1 · delicada</strong>
+                                    <small>Um detalhe ou um desenho simples.</small>
+                                </span>
+                                <span class="pick-price">R$ 150</span>
+                            </label>
+                            <label class="pick-card">
+                                <input type="radio" name="art-level" value="elaborada" data-price="220">
+                                <span class="pick-mark" aria-hidden="true"></span>
+                                <span class="pick-copy">
+                                    <strong>Nível 2 · elaborada</strong>
+                                    <small>Mais camadas, desenho e acabamento.</small>
+                                </span>
+                                <span class="pick-price">R$ 220</span>
+                            </label>
+                            <label class="pick-card">
+                                <input type="radio" name="art-level" value="detalhada" data-price="300">
+                                <span class="pick-mark" aria-hidden="true"></span>
+                                <span class="pick-copy">
+                                    <strong>Nível 3 · detalhada</strong>
+                                    <small>Arte minuciosa, pedrarias, pingentes ou adereços.</small>
+                                </span>
+                                <span class="pick-price">R$ 300</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </fieldset>
+
+                <fieldset class="booking-step">
+                    <legend>Escolha o horário</legend>
+                    <div class="time-panel">
+                        <div class="calendar">
+                            <div class="cal-nav">
+                                <button type="button" id="cal-prev" aria-label="Mês anterior">‹</button>
+                                <p id="cal-label"></p>
+                                <button type="button" id="cal-next" aria-label="Próximo mês">›</button>
+                            </div>
+                            <div class="cal-week" aria-hidden="true">
+                                <span>Dom</span>
+                                <span>Seg</span>
+                                <span>Ter</span>
+                                <span>Qua</span>
+                                <span>Qui</span>
+                                <span>Sex</span>
+                                <span>Sáb</span>
+                            </div>
+                            <div id="cal-days" class="cal-days"></div>
+                        </div>
+                        <div class="slots">
+                            <div class="slot-grid">
+                                <label class="slot"><input type="radio" name="time" value="09:00"
+                                        required><span>09:00</span></label>
+                                <label class="slot"><input type="radio" name="time" value="10:30"
+                                        required><span>10:30</span></label>
+                                <label class="slot"><input type="radio" name="time" value="13:00"
+                                        required><span>13:00</span></label>
+                                <label class="slot"><input type="radio" name="time" value="14:30"
+                                        required><span>14:30</span></label>
+                                <label class="slot"><input type="radio" name="time" value="16:00"
+                                        required><span>16:00</span></label>
+                            </div>
+                            <p class="tz-note">Horários no fuso de Recife (horário de Brasília).</p>
+                        </div>
+                    </div>
+                    <input id="date" name="date" type="hidden">
+                </fieldset>
+
+                <fieldset class="booking-step">
+                    <legend>Seus dados</legend>
+                    <div class="details-grid">
+                        <div class="detail-stack">
+                            <label>
+                                <span>Nome</span>
+                                <input id="name" name="name" autocomplete="name" required
+                                    placeholder="Seu nome completo">
+                            </label>
+                            <label>
+                                <span>E-mail</span>
+                                <input id="email" name="email" type="email" autocomplete="email" placeholder="Opcional">
+                            </label>
+                            <label>
+                                <span>WhatsApp</span>
+                                <input id="phone" name="phone" type="tel" autocomplete="tel" required
+                                    placeholder="DDD + número">
+                            </label>
+                        </div>
+                        <div class="note-box">
+                            <p>Conta a cor, o formato ou a referência, se quiser.</p>
+                            <label class="note-label" for="note">Observação</label>
+                            <textarea id="note" name="note" placeholder="Opcional"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="booking-submit">
+                    <p class="booking-total" id="booking-total" hidden></p>
+                    <p class="booking-disclaimer">
+                        Ao enviar, o WhatsApp abre com o pedido. O horário só fica
+                        reservado depois que a Gabi confirmar.
+                    </p>
+                    <button class="btn" type="submit">Enviar pelo WhatsApp ↗</button>
+                    <p id="booking-result" role="status" hidden></p>
+                </div>
+
+            </form>
+
+        </div>
+
+    </main>
+
+    <footer class="footer wrap">
+
+        <a class="footer-logo" href="index.html">
+            gabi barros nails.
+        </a>
+
+        <p>
+            Unhas criativas e autênticas
+            © <span id="year"></span>
+        </p>
+
+        <a href="https://www.instagram.com/gabibarrosnails/" target="_blank" rel="noopener noreferrer">
+            Instagram ↗
+        </a>
+
+        <a href="https://wa.me/5581982122921" target="_blank" rel="noopener noreferrer">
+            WhatsApp ↗
+        </a>
+
+        <a href="index.html">
+            Voltar ao início ↑
+        </a>
+
+        <a href="https://maps.app.goo.gl/xHxXZkE8vMqjG4s26" target="_blank" rel="noopener noreferrer">
+            Endereço: Rua José Veloso, 31, San Martin, Recife - PE, 50761-250.
+        </a>
+
+    </footer>
+
+</body>
+
+</html>
