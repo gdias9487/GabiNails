@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ArrowOut, Sparkle } from "@/components/site/marks";
 import { SiteFrame } from "@/components/site/site-frame";
 
 export const metadata: Metadata = {
@@ -62,7 +63,7 @@ export default function HomePage() {
             personalidade. Porque suas unhas também são uma forma de expressão.
           </p>
           <a className="btn shadow" href="/agendar">
-            Agende seu horário ↗
+            Agende seu horário <ArrowOut />
           </a>
         </div>
 
@@ -74,7 +75,7 @@ export default function HomePage() {
             <figcaption>Tudo está nos detalhes.</figcaption>
           </figure>
           <span className="sparkle" aria-hidden="true">
-            ✳
+            <Sparkle />
           </span>
           <span className="ring" aria-hidden="true" />
         </div>
@@ -95,7 +96,7 @@ export default function HomePage() {
                 <h3>{service.title}</h3>
                 <p>{service.text}</p>
                 <a className="btn" href={service.href}>
-                  Agendar serviço ↗
+                  Agendar serviço <ArrowOut />
                 </a>
               </article>
             ))}
@@ -127,7 +128,7 @@ export default function HomePage() {
             padrões. Aqui, criatividade e autenticidade andam de mãos dadas.
           </p>
           <a className="text-link" href="/agendar">
-            Bora criar algo incrível juntas? ↗
+            Bora criar algo incrível juntas? <ArrowOut />
           </a>
         </div>
       </section>
@@ -151,7 +152,7 @@ export default function HomePage() {
             Pronta para sua próxima <em>obsessão?</em>
           </h2>
           <a className="btn btn-pink" href="/agendar">
-            Bora agendar? ↗
+            Bora agendar? <ArrowOut />
           </a>
         </div>
       </section>

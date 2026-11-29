@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ArrowOut } from "@/components/site/marks";
 
 const NAV = [
   { href: "/#home", label: "Início" },
@@ -53,7 +54,7 @@ export function SiteFrame({
             </a>
           ))}
           <a className="btn btn-small" href="/agendar" onClick={close}>
-            Agendar ↗
+            Agendar <ArrowOut />
           </a>
         </nav>
       </header>
@@ -70,10 +71,10 @@ export function SiteFrame({
           Unhas criativas e autênticas © <span>{year}</span>
         </p>
         <a href="https://www.instagram.com/gabibarrosnails/" target="_blank" rel="noopener noreferrer">
-          Instagram ↗
+          Instagram <ArrowOut />
         </a>
         <a href="https://wa.me/5581982122921" target="_blank" rel="noopener noreferrer">
-          WhatsApp ↗
+          WhatsApp <ArrowOut />
         </a>
         <a href={booking ? "/" : "#home"}>{booking ? "Voltar ao início ↑" : "Voltar ao topo ↑"}</a>
         <a href="https://maps.app.goo.gl/xHxXZkE8vMqjG4s26" target="_blank" rel="noopener noreferrer">

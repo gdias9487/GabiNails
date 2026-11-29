@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { ArrowOut } from "@/components/site/marks";
 
 const MONTHS = [
   "Janeiro",
@@ -481,7 +482,7 @@ export function BookingForm() {
             Ao enviar, o WhatsApp abre com o pedido. O horário só fica reservado depois que a Gabi confirmar.
           </p>
           <button className="btn" type="submit">
-            Enviar pelo WhatsApp ↗
+            Enviar pelo WhatsApp <ArrowOut />
           </button>
           <p id="booking-result" role="status" hidden={!result}>
             {result}
