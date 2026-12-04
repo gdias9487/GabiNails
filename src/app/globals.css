@@ -10,6 +10,7 @@
   --color-muted-foreground: #6b4e3a;
   --color-border: #6b4e3a;
   --color-card: #f8e5d7;
+  --color-inset: #f8e5d7;
   /* Deep Blush */
   --color-primary: #530f0e;
   --color-primary-foreground: #f8e5d7;
@@ -318,6 +319,72 @@ h3,
 
 .animate-delay-3 {
   animation-delay: 0.36s;
+}
+
+/* Tabelas no estilo do ControlOne: limpas, sem caixa, nome em destaque */
+.ui-table-wrap {
+  overflow-x: auto;
+}
+
+.ui-table {
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.ui-table thead,
+.ui-table thead tr,
+.ui-table th {
+  background: transparent;
+}
+
+.ui-table thead tr {
+  border-bottom: 1px solid rgb(107 78 58 / 0.55);
+}
+
+.ui-table th {
+  padding: 0.75rem 2rem 0.75rem 0;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+
+.ui-table tbody tr {
+  border-bottom: 1px solid rgb(107 78 58 / 0.28);
+  background: transparent;
+}
+
+.ui-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.ui-table tbody tr:hover {
+  background: rgb(243 160 170 / 0.28);
+}
+
+.ui-table td {
+  padding: 1rem 2rem 1rem 0;
+  color: rgb(48 21 14 / 0.88);
+  vertical-align: middle;
+}
+
+.ui-table th:last-child,
+.ui-table td:last-child {
+  padding-right: 0;
+}
+
+.ui-table-link {
+  font-weight: 500;
+  color: #530f0e;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.ui-table-link:hover {
+  color: #30150e;
+  text-decoration: underline;
 }
 
 .no-scrollbar::-webkit-scrollbar {

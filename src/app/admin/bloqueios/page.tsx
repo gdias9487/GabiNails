@@ -65,7 +65,7 @@ export default function BloqueiosPage() {
     (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
   );
 
-  const onSubmit = (values: BlockFormValues) => {
+  const onSubmit = async (values: BlockFormValues) => {
     const block: BlockedPeriod = {
       id: generateId("blk"),
       startAt: new Date(`${values.startDate}T${values.startTime}:00`).toISOString(),
@@ -73,10 +73,14 @@ export default function BloqueiosPage() {
       reason: values.reason,
       notes: values.notes || undefined,
     };
-    dataStore.saveBlockedPeriod(block);
-    toast.success("Bloqueio criado");
-    setOpen(false);
-    form.reset();
+    try {
+      await dataStore.saveBlockedPeriod(block);
+      toast.success("Bloqueio criado");
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      toast.error(error instanceof Error && error.message.startsWith("Google Agenda") ? error.message : "Não consegui salvar o bloqueio no banco.");
+    }
   };
 
   return (
@@ -85,7 +89,7 @@ export default function BloqueiosPage() {
         <div>
           <h1 className="font-display text-3xl font-medium">Bloqueios</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Impedem novos agendamentos públicos no intervalo
+            Impedem novos agendamentos públicos no intervalo. Com a agenda do Google ligada, o bloqueio aparece lá também.
           </p>
         </div>
         <Button
@@ -171,7 +175,7 @@ export default function BloqueiosPage() {
               </div>
             </div>
             {form.formState.errors.endTime && (
-              <p className="text-xs text-[#530F0E]">
+              <p className="text-xs text-[var(--color-primary)]">
                 {form.formState.errors.endTime.message}
               </p>
             )}
@@ -179,7 +183,7 @@ export default function BloqueiosPage() {
               <Label htmlFor="reason">Motivo</Label>
               <select
                 id="reason"
-                className="flex h-11 w-full rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-3 text-sm"
+                className="flex h-11 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-inset)] px-3 text-sm"
                 {...form.register("reason")}
               >
                 {REASONS.map((r) => (
@@ -205,19 +209,28 @@ export default function BloqueiosPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir bloqueio?</AlertDialogTitle>
             <AlertDialogDescription>
-              O intervalo voltará a ficar disponível para agendamentos.
+              O intervalo volta a ficar disponível e o evento sai da agenda do Google.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-[#530F0E] hover:bg-[#30150E]"
+              className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]"
               onClick={() => {
-                if (deleteId) {
-                  dataStore.deleteBlockedPeriod(deleteId);
-                  toast.success("Bloqueio removido");
-                  setDeleteId(null);
-                }
+                if (!deleteId) return;
+                const id = deleteId;
+                void dataStore.deleteBlockedPeriod(id).then(
+                  () => {
+                    setDeleteId(null);
+                    toast.success("Bloqueio excluído");
+                  },
+                  (error) =>
+                    toast.error(
+                      error instanceof Error && error.message.startsWith("Google Agenda")
+                        ? error.message
+                        : "Não consegui excluir o bloqueio.",
+                    ),
+                );
               }}
             >
               Excluir

@@ -8,6 +8,27 @@
       "when": 1795883786331,
       "tag": "0000_rare_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795917893523,
+      "tag": "0001_drop_service_buffer",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795968166288,
+      "tag": "0002_add_blocked_period_google_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795968983770,
+      "tag": "0003_add_appointment_google_event",
+      "breakpoints": true
     }
   ]
 }

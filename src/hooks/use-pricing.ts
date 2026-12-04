@@ -13,7 +13,6 @@ export function usePricing(
   service: Service | undefined;
   options: ServiceOption[];
   durationMinutes: number;
-  bufferMinutes: number;
   totalPrice: number;
   depositAmount: number;
   remainingAmount: number;
@@ -42,7 +41,6 @@ export function usePricing(
       service,
       options,
       durationMinutes,
-      bufferMinutes: service?.bufferMinutes ?? 0,
       totalPrice,
       depositAmount,
       remainingAmount,

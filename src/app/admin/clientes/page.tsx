@@ -9,11 +9,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PaymentIcon } from "@/components/payment-icon";
 import { StatusBadge } from "@/components/status-badge";
 import { formatCurrency, formatDateTime } from "@/lib/formatters";
 import { formatPhoneBR } from "@/lib/utils";
 import { EmptyState } from "@/components/ui-states";
-import type { Customer } from "@/types";
+import type { Appointment, Customer } from "@/types";
+
+function WhenMark({ apt }: { apt: Appointment }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <PaymentIcon status={apt.status} chip />
+      {formatDateTime(apt.startAt)}
+    </span>
+  );
+}
 
 export default function ClientesPage() {
   const data = useAppData();
@@ -67,37 +77,41 @@ export default function ClientesPage() {
       {rows.length === 0 ? (
         <EmptyState title="Nenhuma cliente ainda" />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-[#F8E5D7] shadow-sm">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-muted)]/50 text-xs uppercase tracking-wide text-[var(--color-muted-foreground)]">
+        <div className="ui-table-wrap">
+          <table className="ui-table min-w-[720px]">
+            <thead>
               <tr>
-                <th className="px-4 py-3 font-medium">Nome</th>
-                <th className="px-4 py-3 font-medium">WhatsApp</th>
-                <th className="px-4 py-3 font-medium">Atendimentos</th>
-                <th className="px-4 py-3 font-medium">Último</th>
-                <th className="px-4 py-3 font-medium">Próximo</th>
-                <th className="px-4 py-3 font-medium">Total</th>
+                <th>Nome</th>
+                <th>WhatsApp</th>
+                <th>Atendimentos</th>
+                <th>Último</th>
+                <th>Próximo</th>
+                <th>Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--color-border)]">
+            <tbody>
               {rows.map((row) => (
-                <tr
-                  key={row.customer.id}
-                  className="cursor-pointer hover:bg-[var(--color-muted)]/40"
-                  onClick={() => setSelected(row.customer)}
-                >
-                  <td className="px-4 py-3 font-medium">{row.customer.name}</td>
-                  <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
+                <tr key={row.customer.id}>
+                  <td className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      className="ui-table-link text-left"
+                      onClick={() => setSelected(row.customer)}
+                    >
+                      {row.customer.name}
+                    </button>
+                  </td>
+                  <td className="whitespace-nowrap text-[var(--color-muted-foreground)]">
                     {formatPhoneBR(row.customer.phone)}
                   </td>
-                  <td className="px-4 py-3">{row.count}</td>
-                  <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                    {row.last ? formatDateTime(row.last.startAt) : "—"}
+                  <td>{row.count}</td>
+                  <td className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+                    {row.last ? <WhenMark apt={row.last} /> : "—"}
                   </td>
-                  <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                    {row.next ? formatDateTime(row.next.startAt) : "—"}
+                  <td className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+                    {row.next ? <WhenMark apt={row.next} /> : "—"}
                   </td>
-                  <td className="px-4 py-3">{formatCurrency(row.spent)}</td>
+                  <td className="whitespace-nowrap">{formatCurrency(row.spent)}</td>
                 </tr>
               ))}
             </tbody>
@@ -106,7 +120,7 @@ export default function ClientesPage() {
       )}
 
       <Dialog open={Boolean(selected)} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">
               {selected?.name}
@@ -120,28 +134,34 @@ export default function ClientesPage() {
               <p>E-mail: {detail.customer.email || "—"}</p>
               <p>Total estimado: {formatCurrency(detail.spent)}</p>
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-muted-foreground)]">
-                  Histórico
-                </p>
-                <ul className="max-h-64 space-y-2 overflow-y-auto">
-                  {detail.history.map((apt) => {
-                    const service = data.services.find((s) => s.id === apt.serviceId);
-                    return (
-                      <li
-                        key={apt.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] px-3 py-2"
-                      >
-                        <div>
-                          <p className="font-medium">{service?.name}</p>
-                          <p className="text-xs text-[var(--color-muted-foreground)]">
-                            {formatDateTime(apt.startAt)} · {formatCurrency(apt.totalPrice)}
-                          </p>
-                        </div>
-                        <StatusBadge status={apt.status} />
-                      </li>
-                    );
-                  })}
-                </ul>
+                <p className="mb-2 text-sm font-medium">Histórico</p>
+                <div className="ui-table-wrap max-h-72">
+                  <table className="ui-table min-w-[36rem]">
+                    <thead>
+                      <tr>
+                        <th>Serviço</th>
+                        <th>Quando</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.history.map((apt) => {
+                        const service = data.services.find((s) => s.id === apt.serviceId);
+                        return (
+                          <tr key={apt.id}>
+                            <td className="font-medium">{service?.name ?? "—"}</td>
+                            <td className="whitespace-nowrap">{formatDateTime(apt.startAt)}</td>
+                            <td className="whitespace-nowrap">{formatCurrency(apt.totalPrice)}</td>
+                            <td>
+                              <StatusBadge status={apt.status} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

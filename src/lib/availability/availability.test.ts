@@ -114,7 +114,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 150,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
       blockedPeriods: [],
@@ -142,7 +141,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 60,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: lunch,
       blockedPeriods: [],
@@ -155,12 +153,11 @@ describe("getAvailableSlots", () => {
     expect(slots.some((s) => s.label === "13:00")).toBe(true);
   });
 
-  it("8. atendimento com buffer", () => {
+  it("8. o próximo atendimento pode começar quando o anterior termina", () => {
     const existing = apt(atDay(mon, 10), atDay(mon, 11));
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 60,
-      bufferMinutes: 15,
       schedule: weekdaySchedule,
       lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
       blockedPeriods: [],
@@ -168,9 +165,8 @@ describe("getAvailableSlots", () => {
       slotIntervalMinutes: 30,
       now,
     });
-    // Existing ends 11:00 + 15 buffer => next free at 11:15, so 11:00 slot conflicts
-    expect(slots.some((s) => s.label === "11:00")).toBe(false);
-    expect(slots.some((s) => s.label === "11:30")).toBe(true);
+    expect(slots.some((s) => s.label === "11:00")).toBe(true);
+    expect(slots.some((s) => s.label === "10:30")).toBe(false);
   });
 
   it("9. atendimento em dia fechado", () => {
@@ -178,7 +174,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: sunday,
       durationMinutes: 60,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: lunch,
       blockedPeriods: [],
@@ -195,7 +190,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 60,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
       blockedPeriods: [],
@@ -219,7 +213,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 60,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
       blockedPeriods: blocks,
@@ -237,7 +230,6 @@ describe("getAvailableSlots", () => {
     const slots = getAvailableSlots({
       date: mon,
       durationMinutes: 45,
-      bufferMinutes: 0,
       schedule: weekdaySchedule,
       lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
       blockedPeriods: [],

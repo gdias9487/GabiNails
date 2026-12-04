@@ -32,7 +32,6 @@ export interface BusyInterval {
 export interface AvailabilityParams {
   date: Date;
   durationMinutes: number;
-  bufferMinutes: number;
   schedule: DaySchedule[];
   lunchBreak: LunchBreak;
   blockedPeriods: BlockedPeriod[];
@@ -71,7 +70,6 @@ export function buildBusyIntervals(params: {
   appointments: Appointment[];
   blockedPeriods: BlockedPeriod[];
   lunchBreak: LunchBreak;
-  bufferMinutes?: number;
   excludeAppointmentId?: string;
 }): BusyInterval[] {
   const {
@@ -79,7 +77,6 @@ export function buildBusyIntervals(params: {
     appointments,
     blockedPeriods,
     lunchBreak,
-    bufferMinutes = 0,
     excludeAppointmentId,
   } = params;
   const dayStart = startOfDay(date);
@@ -90,7 +87,7 @@ export function buildBusyIntervals(params: {
     if (excludeAppointmentId && apt.id === excludeAppointmentId) continue;
     if (!appointmentOccupiesSlot(apt.status)) continue;
     const start = new Date(apt.startAt);
-    const end = addMinutes(new Date(apt.endAt), bufferMinutes);
+    const end = new Date(apt.endAt);
     if (overlaps(start, end, dayStart, dayEnd)) {
       intervals.push({ start, end });
     }
@@ -124,14 +121,13 @@ export function hasConflict(
 
 /**
  * Returns only valid start times for a service on a given date.
- * A slot is valid when the full service (+ optional buffer for next booking)
- * fits before closing and does not overlap busy intervals (including lunch).
+ * A slot is valid when the service fits before closing and does not overlap
+ * busy intervals (including lunch).
  */
 export function getAvailableSlots(params: AvailabilityParams): TimeSlot[] {
   const {
     date,
     durationMinutes,
-    bufferMinutes,
     schedule,
     lunchBreak,
     blockedPeriods,
@@ -148,17 +144,11 @@ export function getAvailableSlots(params: AvailabilityParams): TimeSlot[] {
   const openAt = setTimeOnDate(date, day.openTime);
   const closeAt = setTimeOnDate(date, day.closeTime);
 
-  // Busy intervals for conflict: appointments already include their own duration;
-  // we expand existing appointments by THIS service's buffer so the next booking
-  // respects cleanup time after previous appointments.
-  // For the candidate itself, we only need durationMinutes to fit before close
-  // and not overlap; buffer is applied to previous appointments' end.
   const busy = buildBusyIntervals({
     date,
     appointments,
     blockedPeriods,
     lunchBreak,
-    bufferMinutes,
     excludeAppointmentId,
   });
 

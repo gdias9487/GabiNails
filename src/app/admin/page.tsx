@@ -15,8 +15,8 @@ import {
 import { useAppData } from "@/hooks/use-app-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatusBadge } from "@/components/status-badge";
-import { formatCurrency, formatTime } from "@/lib/formatters";
+import { AppointmentTable } from "@/components/admin/appointment-table";
+import { formatCurrency } from "@/lib/formatters";
 import Link from "next/link";
 
 export default function AdminPage() {
@@ -106,28 +106,7 @@ export default function AdminPage() {
               Nenhum atendimento para hoje.
             </p>
           ) : (
-            <ul className="divide-y divide-[var(--color-border)]">
-              {todayStats.list.map((apt) => {
-                const customer = data.customers.find((c) => c.id === apt.customerId);
-                const service = data.services.find((s) => s.id === apt.serviceId);
-                return (
-                  <li
-                    key={apt.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <p className="font-medium">
-                        {formatTime(apt.startAt)} · {customer?.name}
-                      </p>
-                      <p className="text-sm text-[var(--color-muted-foreground)]">
-                        {service?.name} · {formatCurrency(apt.totalPrice)}
-                      </p>
-                    </div>
-                    <StatusBadge status={apt.status} />
-                  </li>
-                );
-              })}
-            </ul>
+            <AppointmentTable appointments={todayStats.list} data={data} />
           )}
         </CardContent>
       </Card>

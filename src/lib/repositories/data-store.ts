@@ -1,5 +1,17 @@
-import { createSeedData, DATA_VERSION } from "@/data/seed";
+import { defaultSettings, DATA_VERSION } from "@/data/seed";
 import { localStore, storageKeys } from "@/lib/storage/local-storage";
+import {
+  loadStudio,
+  persistAppointment,
+  persistBlockedPeriod,
+  persistCustomer,
+  persistOption,
+  persistService,
+  persistSettings,
+  removeAppointment,
+  removeBlockedPeriod,
+  resetStudio,
+} from "@/lib/repositories/studio-db";
 import type {
   AdminSession,
   AppData,
@@ -22,22 +34,29 @@ function notify() {
   listeners.forEach((l) => l());
 }
 
+let revision = 0;
+let pullStarted = false;
+
+function emptyData(): AppData {
+  return {
+    version: DATA_VERSION,
+    services: [],
+    options: [],
+    customers: [],
+    appointments: [],
+    blockedPeriods: [],
+    settings: defaultSettings,
+    initializedAt: "",
+  };
+}
+
 function ensureData(): AppData {
-  if (memoryCache) return memoryCache;
-  const stored = localStore.get<AppData>(storageKeys.appData);
-  if (stored && stored.version === DATA_VERSION) {
-    memoryCache = stored;
-    return stored;
-  }
-  const seed = createSeedData();
-  memoryCache = seed;
-  localStore.set(storageKeys.appData, seed);
-  return seed;
+  if (!memoryCache) memoryCache = emptyData();
+  return memoryCache;
 }
 
 function persist(data: AppData) {
   memoryCache = data;
-  localStore.set(storageKeys.appData, data);
   notify();
 }
 
@@ -58,8 +77,29 @@ export const dataStore = {
     return ensureData();
   },
 
-  resetToSeed(): AppData {
-    const seed = createSeedData();
+  async pullFromServer() {
+    const ticket = ++revision;
+    try {
+      const data = await loadStudio();
+      if (ticket !== revision) return;
+      persist(data);
+    } catch (error) {
+      if (ticket === revision) pullStarted = false;
+      throw error;
+    }
+  },
+
+  startPull() {
+    if (pullStarted) return;
+    pullStarted = true;
+    void this.pullFromServer().catch(() => {
+      pullStarted = false;
+    });
+  },
+
+  async resetToSeed(): Promise<AppData> {
+    revision++;
+    const seed = await resetStudio();
     persist(seed);
     return seed;
   },
@@ -74,13 +114,15 @@ export const dataStore = {
     return ensureData().services.find((s) => s.id === id);
   },
 
-  saveService(service: Service): void {
+  async saveService(service: Service) {
+    revision++;
     update((data) => {
       const idx = data.services.findIndex((s) => s.id === service.id);
       if (idx >= 0) data.services[idx] = service;
       else data.services.push(service);
       return data;
     });
+    await persistService(service);
   },
 
   // Options
@@ -95,13 +137,15 @@ export const dataStore = {
     );
   },
 
-  saveOption(option: ServiceOption): void {
+  async saveOption(option: ServiceOption) {
+    revision++;
     update((data) => {
       const idx = data.options.findIndex((o) => o.id === option.id);
       if (idx >= 0) data.options[idx] = option;
       else data.options.push(option);
       return data;
     });
+    await persistOption(option);
   },
 
   // Customers
@@ -120,12 +164,13 @@ export const dataStore = {
     );
   },
 
-  upsertCustomer(input: {
+  async upsertCustomer(input: {
     id?: string;
     name: string;
     phone: string;
     email?: string;
-  }): Customer {
+  }): Promise<Customer> {
+    revision++;
     let saved!: Customer;
     update((data) => {
       const digits = input.phone.replace(/\D/g, "");
@@ -150,6 +195,7 @@ export const dataStore = {
       }
       return data;
     });
+    await persistCustomer(saved);
     return saved;
   },
 
@@ -162,20 +208,22 @@ export const dataStore = {
     return ensureData().appointments.find((a) => a.id === id);
   },
 
-  saveAppointment(appointment: Appointment): void {
+  async saveAppointment(appointment: Appointment) {
+    revision++;
     update((data) => {
       const idx = data.appointments.findIndex((a) => a.id === appointment.id);
       if (idx >= 0) data.appointments[idx] = appointment;
       else data.appointments.push(appointment);
       return data;
     });
+    await persistAppointment(appointment);
   },
 
-  createAppointment(
+  async createAppointment(
     input: Omit<Appointment, "id" | "code" | "createdAt" | "updatedAt" | "history"> & {
       historyAction?: string;
     }
-  ): Appointment {
+  ): Promise<Appointment> {
     const now = new Date().toISOString();
     const appointment: Appointment = {
       ...input,
@@ -192,15 +240,15 @@ export const dataStore = {
         },
       ],
     };
-    this.saveAppointment(appointment);
+    await this.saveAppointment(appointment);
     return appointment;
   },
 
-  updateAppointmentStatus(
+  async updateAppointmentStatus(
     id: string,
     status: Appointment["status"],
     detail?: string
-  ): Appointment | undefined {
+  ): Promise<Appointment | undefined> {
     const apt = this.getAppointment(id);
     if (!apt) return undefined;
     const now = new Date().toISOString();
@@ -218,15 +266,15 @@ export const dataStore = {
         },
       ],
     };
-    this.saveAppointment(updated);
+    await this.saveAppointment(updated);
     return updated;
   },
 
-  patchAppointment(
+  async patchAppointment(
     id: string,
     patch: Partial<Appointment>,
     historyAction: string
-  ): Appointment | undefined {
+  ): Promise<Appointment | undefined> {
     const apt = this.getAppointment(id);
     if (!apt) return undefined;
     const now = new Date().toISOString();
@@ -246,7 +294,7 @@ export const dataStore = {
         },
       ],
     };
-    this.saveAppointment(updated);
+    await this.saveAppointment(updated);
     return updated;
   },
 
@@ -255,7 +303,9 @@ export const dataStore = {
     return ensureData().blockedPeriods;
   },
 
-  saveBlockedPeriod(block: BlockedPeriod): void {
+  async saveBlockedPeriod(block: BlockedPeriod) {
+    revision++;
+    await persistBlockedPeriod(block);
     update((data) => {
       const idx = data.blockedPeriods.findIndex((b) => b.id === block.id);
       if (idx >= 0) data.blockedPeriods[idx] = block;
@@ -264,9 +314,20 @@ export const dataStore = {
     });
   },
 
-  deleteBlockedPeriod(id: string): void {
+  async deleteBlockedPeriod(id: string) {
+    revision++;
+    await removeBlockedPeriod(id);
     update((data) => {
       data.blockedPeriods = data.blockedPeriods.filter((b) => b.id !== id);
+      return data;
+    });
+  },
+
+  async deleteAppointment(id: string) {
+    revision++;
+    await removeAppointment(id);
+    update((data) => {
+      data.appointments = data.appointments.filter((appointment) => appointment.id !== id);
       return data;
     });
   },
@@ -276,11 +337,13 @@ export const dataStore = {
     return ensureData().settings;
   },
 
-  saveSettings(settings: StudioSettings): void {
+  async saveSettings(settings: StudioSettings) {
+    revision++;
     update((data) => {
       data.settings = settings;
       return data;
     });
+    await persistSettings(settings);
   },
 
   // Auth (fake)

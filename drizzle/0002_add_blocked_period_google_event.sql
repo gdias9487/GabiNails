@@ -1,0 +1,1 @@
+ALTER TABLE "blocked_periods" ADD COLUMN "google_event_id" text;

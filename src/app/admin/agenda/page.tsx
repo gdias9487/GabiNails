@@ -3,63 +3,136 @@
 import { useMemo, useState } from "react";
 import {
   addDays,
-  format,
+  endOfWeek,
   isSameDay,
+  isWithinInterval,
   parseISO,
   startOfDay,
   startOfWeek,
 } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { Plus } from "lucide-react";
+import {
+  CalendarDays,
+  CircleCheck,
+  CircleMinus,
+  CircleX,
+  Clock,
+  Plus,
+  Search,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAppData } from "@/hooks/use-app-data";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AppointmentDetailDialog } from "@/components/admin/appointment-detail-dialog";
 import { AppointmentFormDialog } from "@/components/admin/appointment-form-dialog";
-import { StatusBadge } from "@/components/status-badge";
-import { BRAND } from "@/lib/brand";
-import { formatCurrency, formatTime } from "@/lib/formatters";
+import { AppointmentTable } from "@/components/admin/appointment-table";
 import { cn } from "@/lib/utils";
-import type { Appointment } from "@/types";
-import { EmptyState } from "@/components/ui-states";
+import type { Appointment, AppointmentStatus } from "@/types";
+
+type Range = "hoje" | "amanha" | "semana" | "todos";
+type Bucket = "confirmed" | "pending" | "cancelled" | "no_show";
+
+const RANGES: { id: Range; label: string }[] = [
+  { id: "hoje", label: "Hoje" },
+  { id: "amanha", label: "Amanhã" },
+  { id: "semana", label: "Esta semana" },
+  { id: "todos", label: "Todos" },
+];
+
+function bucket(status: AppointmentStatus): Bucket {
+  if (status === "confirmed" || status === "completed") return "confirmed";
+  if (status === "cancelled") return "cancelled";
+  if (status === "no_show") return "no_show";
+  return "pending";
+}
+
+function inRange(startAt: string, range: Range, today: Date) {
+  const start = parseISO(startAt);
+  if (range === "hoje") return isSameDay(start, today);
+  if (range === "amanha") return isSameDay(start, addDays(today, 1));
+  if (range === "semana") {
+    return isWithinInterval(start, {
+      start: startOfWeek(today, { weekStartsOn: 1 }),
+      end: endOfWeek(today, { weekStartsOn: 1 }),
+    });
+  }
+  return true;
+}
 
 export default function AgendaPage() {
   const data = useAppData();
-  const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
-  const [weekStart, setWeekStart] = useState(() =>
-    startOfWeek(new Date(), { weekStartsOn: 1 })
-  );
+  const [range, setRange] = useState<Range>("hoje");
+  const [bucketFilter, setBucketFilter] = useState<Bucket | "todos">("todos");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
 
-  const dayAppointments = useMemo(
-    () =>
-      data.appointments
-        .filter((a) => isSameDay(parseISO(a.startAt), selectedDay))
-        .sort(
-          (a, b) => parseISO(a.startAt).getTime() - parseISO(b.startAt).getTime()
-        ),
-    [data.appointments, selectedDay]
-  );
+  const ranged = useMemo(() => {
+    const today = startOfDay(new Date());
+    return data.appointments
+      .filter((appointment) => inRange(appointment.startAt, range, today))
+      .sort((a, b) => parseISO(a.startAt).getTime() - parseISO(b.startAt).getTime());
+  }, [data.appointments, range]);
 
-  const weekDays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
-    [weekStart]
-  );
+  const counts = useMemo(() => {
+    const tally = { confirmed: 0, pending: 0, cancelled: 0, no_show: 0 };
+    for (const appointment of ranged) tally[bucket(appointment.status)] += 1;
+    return tally;
+  }, [ranged]);
 
-  const listAppointments = useMemo(
-    () =>
-      [...data.appointments].sort(
-        (a, b) => parseISO(a.startAt).getTime() - parseISO(b.startAt).getTime()
-      ),
-    [data.appointments]
-  );
+  const visible = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
+    return ranged.filter((appointment) => {
+      if (bucketFilter !== "todos" && bucket(appointment.status) !== bucketFilter) return false;
+      if (!term) return true;
+      const customer = data.customers.find((item) => item.id === appointment.customerId);
+      const service = data.services.find((item) => item.id === appointment.serviceId);
+      return `${customer?.name ?? ""} ${service?.name ?? ""}`.toLocaleLowerCase("pt-BR").includes(term);
+    });
+  }, [ranged, bucketFilter, query, data.customers, data.services]);
 
-  const openDetail = (apt: Appointment) => {
-    setSelected(apt);
+  const cards = [
+    {
+      id: "confirmed" as const,
+      label: "Confirmados",
+      value: counts.confirmed,
+      icon: CircleCheck,
+      iconClass: "bg-[#AFC8A4] text-[#3A2321]",
+    },
+    {
+      id: "pending" as const,
+      label: "Pendentes",
+      value: counts.pending,
+      icon: Clock,
+      iconClass: "bg-[#E7C27A] text-[#3A2321]",
+    },
+    {
+      id: "cancelled" as const,
+      label: "Cancelados",
+      value: counts.cancelled,
+      icon: CircleX,
+      iconClass: "bg-[#D98C8C] text-[#3A2321]",
+    },
+    {
+      id: "no_show" as const,
+      label: "Ausentes",
+      value: counts.no_show,
+      icon: CircleMinus,
+      iconClass: "bg-[#B9A7B0] text-[#3A2321]",
+    },
+  ];
+
+  const openDetail = (appointment: Appointment) => {
+    setSelected(appointment);
     setDetailOpen(true);
   };
 
@@ -68,207 +141,107 @@ export default function AgendaPage() {
     setFormOpen(true);
   };
 
-  const openEdit = (apt: Appointment) => {
+  const openEdit = (appointment: Appointment) => {
     setDetailOpen(false);
-    setEditing(apt);
+    setEditing(appointment);
     setFormOpen(true);
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-medium sm:text-3xl">Agenda</h1>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            Visualize e gerencie os atendimentos
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display">Agendamentos</h1>
+          <p className="mt-2 text-sm text-[#6B5550]">
+            Gerencie os agendamentos, status e detalhes dos seus clientes.
           </p>
         </div>
-        <Button onClick={openCreate} className="w-full shrink-0 sm:w-auto">
+        <Button onClick={openCreate} className="h-11 px-4 shadow-sm">
           <Plus className="h-4 w-4" />
           Novo agendamento
         </Button>
       </div>
 
-      <Tabs defaultValue="semana">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
-          <TabsTrigger value="dia" className="flex-1 sm:flex-none">Dia</TabsTrigger>
-          <TabsTrigger value="semana" className="flex-1 sm:flex-none">Semana</TabsTrigger>
-          <TabsTrigger value="lista" className="flex-1 sm:flex-none">Lista</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="dia" className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedDay((d) => addDays(d, -1))}
-            >
-              Anterior
-            </Button>
-            <p className="flex-1 text-center font-medium capitalize">
-              {format(selectedDay, "EEEE, d 'de' MMMM", { locale: ptBR })}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedDay((d) => addDays(d, 1))}
-            >
-              Próximo
-            </Button>
-          </div>
-          {dayAppointments.length === 0 ? (
-            <EmptyState
-              title="Nenhum atendimento neste dia"
-              description="Crie um agendamento ou selecione outro dia."
-            />
-          ) : (
-            <ul className="space-y-2">
-              {dayAppointments.map((apt) => (
-                <AppointmentRow
-                  key={apt.id}
-                  apt={apt}
-                  data={data}
-                  onClick={() => openDetail(apt)}
-                />
-              ))}
-            </ul>
-          )}
-          {/* Blocks of the day */}
-          {data.blockedPeriods
-            .filter((b) => isSameDay(parseISO(b.startAt), selectedDay))
-            .map((b) => (
-              <div
-                key={b.id}
-                className={cn(
-                  "rounded-xl border px-4 py-3 text-sm",
-                  BRAND.statusColors.blocked.bg,
-                  BRAND.statusColors.blocked.border,
-                  BRAND.statusColors.blocked.text
-                )}
-              >
-                Bloqueio · {formatTime(b.startAt)} – {formatTime(b.endAt)} · {b.reason}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <article key={card.id} className="flex items-center gap-4 rounded-2xl bg-white px-4 py-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)]">
+              <span className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full", card.iconClass)}>
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm text-[#6B5550]">{card.label}</p>
+                <p className="font-display text-3xl leading-none text-[#3A2321]">{card.value}</p>
               </div>
-            ))}
-        </TabsContent>
+            </article>
+          );
+        })}
+      </div>
 
-        <TabsContent value="semana">
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={() => setWeekStart((d) => addDays(d, -7))}
-            >
-              Anterior
-            </Button>
-            <p className="min-w-0 flex-1 text-center text-xs font-medium sm:text-sm">
-              {format(weekStart, "d MMM", { locale: ptBR })} –{" "}
-              {format(addDays(weekStart, 6), "d MMM yyyy", { locale: ptBR })}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={() => setWeekStart((d) => addDays(d, 7))}
-            >
-              Próxima
-            </Button>
-          </div>
-          <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
-            <div className="grid min-w-[640px] grid-cols-7 gap-2 md:min-w-0">
-            {weekDays.map((day) => {
-              const apts = data.appointments
-                .filter((a) => isSameDay(parseISO(a.startAt), day))
-                .sort(
-                  (a, b) =>
-                    parseISO(a.startAt).getTime() - parseISO(b.startAt).getTime()
-                );
-              const blocks = data.blockedPeriods.filter((b) =>
-                isSameDay(parseISO(b.startAt), day)
-              );
-              return (
-                <div
-                  key={day.toISOString()}
-                  className="min-h-[180px] rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] p-2"
-                >
-                  <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                    {format(day, "EEE d", { locale: ptBR })}
-                  </p>
-                  <div className="space-y-1.5">
-                    {apts.map((apt) => {
-                      const customer = data.customers.find(
-                        (c) => c.id === apt.customerId
-                      );
-                      const style = BRAND.statusColors[apt.status];
-                      return (
-                        <button
-                          key={apt.id}
-                          type="button"
-                          onClick={() => openDetail(apt)}
-                          className={cn(
-                            "w-full rounded-lg border px-2 py-1.5 text-left text-[11px] leading-snug transition hover:opacity-90",
-                            style.bg,
-                            style.border,
-                            style.text
-                          )}
-                        >
-                          <span className="font-semibold">{formatTime(apt.startAt)}</span>
-                          <br />
-                          {customer?.name.split(" ")[0]}
-                        </button>
-                      );
-                    })}
-                    {blocks.map((b) => (
-                      <div
-                        key={b.id}
-                        className={cn(
-                          "rounded-lg border px-2 py-1.5 text-[11px]",
-                          BRAND.statusColors.blocked.bg,
-                          BRAND.statusColors.blocked.border,
-                          BRAND.statusColors.blocked.text
-                        )}
-                      >
-                        {formatTime(b.startAt)} · {b.reason}
-                      </div>
-                    ))}
-                    {!apts.length && !blocks.length && (
-                      <p className="px-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        Livre
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            </div>
-          </div>
-        </TabsContent>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChip
+          active={bucketFilter === "todos"}
+          label="Todos"
+          count={ranged.length}
+          onClick={() => setBucketFilter("todos")}
+        />
+        {cards.map((card) => (
+          <FilterChip
+            key={card.id}
+            active={bucketFilter === card.id}
+            label={card.label}
+            count={card.value}
+            onClick={() => setBucketFilter(card.id)}
+          />
+        ))}
 
-        <TabsContent value="lista">
-          {listAppointments.length === 0 ? (
-            <EmptyState title="Nenhum agendamento" />
-          ) : (
-            <ul className="space-y-2">
-              {listAppointments.map((apt) => (
-                <AppointmentRow
-                  key={apt.id}
-                  apt={apt}
-                  data={data}
-                  onClick={() => openDetail(apt)}
-                  showDate
-                />
+        <div className="ml-auto flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          <div className="relative min-w-[220px] flex-1 lg:w-[280px] lg:flex-none">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5550]" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por cliente ou serviço..."
+              aria-label="Buscar por cliente ou serviço"
+              className="h-11 rounded-2xl border-[#C9AFA2] bg-[#F3E7DF] pl-9 shadow-none"
+            />
+          </div>
+
+          <Select value={range} onValueChange={(value) => setRange(value as Range)}>
+            <SelectTrigger className="h-11 w-[148px] rounded-2xl border-[#C9AFA2] bg-[#F3E7DF] shadow-none" aria-label="Período">
+              <span className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-[#6B5550]" />
+                <SelectValue />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              {RANGES.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.label}
+                </SelectItem>
               ))}
-            </ul>
-          )}
-        </TabsContent>
-      </Tabs>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="rounded-2xl px-4 py-12 text-center text-sm text-[#6B5550]">
+          Nenhum agendamento nesse filtro.
+        </p>
+      ) : (
+        <AppointmentTable
+          appointments={visible}
+          data={data}
+          onOpen={openDetail}
+          onEdit={openEdit}
+          showDate={range === "semana" || range === "todos"}
+        />
+      )}
 
       <AppointmentDetailDialog
-        appointment={
-          selected
-            ? data.appointments.find((a) => a.id === selected.id) ?? selected
-            : null
-        }
+        appointment={selected ? data.appointments.find((item) => item.id === selected.id) ?? selected : null}
         data={data}
         open={detailOpen}
         onOpenChange={setDetailOpen}
@@ -286,39 +259,35 @@ export default function AgendaPage() {
   );
 }
 
-function AppointmentRow({
-  apt,
-  data,
+function FilterChip({
+  active,
+  label,
+  count,
   onClick,
-  showDate,
 }: {
-  apt: Appointment;
-  data: ReturnType<typeof useAppData>;
+  active: boolean;
+  label: string;
+  count: number;
   onClick: () => void;
-  showDate?: boolean;
 }) {
-  const customer = data.customers.find((c) => c.id === apt.customerId);
-  const service = data.services.find((s) => s.id === apt.serviceId);
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-4 py-3 text-left shadow-sm transition hover:border-[var(--color-accent)]"
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium",
+        active ? "bg-[#6E1F28] text-[#F8F1EC]" : "bg-[#F3E7DF] text-[#3A2321]",
+      )}
     >
-      <div>
-        <p className="font-medium">
-          {showDate && (
-            <span className="text-[var(--color-muted-foreground)]">
-              {format(parseISO(apt.startAt), "dd/MM")} ·{" "}
-            </span>
-          )}
-          {formatTime(apt.startAt)} – {formatTime(apt.endAt)} · {customer?.name}
-        </p>
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          {service?.name} · {formatCurrency(apt.totalPrice)}
-        </p>
-      </div>
-      <StatusBadge status={apt.status} />
+      {label}
+      <span
+        className={cn(
+          "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs",
+          active ? "bg-[#4E1219] text-[#F8F1EC]" : "bg-[#E8D4C8] text-[#6B5550]",
+        )}
+      >
+        {count}
+      </span>
     </button>
   );
 }

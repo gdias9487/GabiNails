@@ -36,22 +36,30 @@ export default function ConfiguracoesPage() {
   const schedule = form.watch("schedule");
   const lunch = form.watch("lunchBreak");
 
-  const onSubmit = (values: StudioSettings) => {
-    dataStore.saveSettings(values);
-    toast.success("Configurações salvas. A área pública já reflete as mudanças.");
+  const onSubmit = async (values: StudioSettings) => {
+    try {
+      await dataStore.saveSettings(values);
+      toast.success("Configurações salvas.");
+    } catch {
+      toast.error("Não consegui salvar as configurações no banco.");
+    }
   };
 
-  const resetPrototype = () => {
+  const resetPrototype = async () => {
     if (
       !confirm(
-        "Isso apaga todos os dados locais e restaura o protótipo inicial. Continuar?"
+        "Isso apaga os dados do banco e restaura o protótipo inicial. Continuar?"
       )
     ) {
       return;
     }
-    dataStore.resetToSeed();
-    toast.success("Dados iniciais restaurados");
-    form.reset(dataStore.getSettings());
+    try {
+      const seed = await dataStore.resetToSeed();
+      toast.success("Dados iniciais restaurados");
+      form.reset(seed.settings);
+    } catch {
+      toast.error("Não consegui restaurar os dados.");
+    }
   };
 
   return (
@@ -109,8 +117,12 @@ export default function ConfiguracoesPage() {
                 <Input
                   id="depositAmount"
                   type="number"
+                  min={0}
                   {...form.register("depositAmount", { valueAsNumber: true })}
                 />
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  Valor do Pix para reservar. O restante a cliente paga no atendimento.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="availableDaysAhead">Dias disponíveis</Label>

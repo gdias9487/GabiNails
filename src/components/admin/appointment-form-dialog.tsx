@@ -139,7 +139,6 @@ export function AppointmentFormDialog({
       appointments: data.appointments,
       blockedPeriods: data.blockedPeriods,
       lunchBreak: data.settings.lunchBreak,
-      bufferMinutes: service?.bufferMinutes ?? 0,
       excludeAppointmentId: appointment?.id,
     });
     return hasConflict(startAt, endAt, busy);
@@ -159,7 +158,6 @@ export function AppointmentFormDialog({
     return getAvailableSlots({
       date: parseISO(date),
       durationMinutes: Number(durationMinutes) || service.durationMinutes,
-      bufferMinutes: service.bufferMinutes,
       schedule: data.settings.schedule,
       lunchBreak: data.settings.lunchBreak,
       blockedPeriods: data.blockedPeriods,
@@ -170,7 +168,7 @@ export function AppointmentFormDialog({
     }).slice(0, 12);
   }, [date, service, durationMinutes, data, appointment]);
 
-  const onSubmit = (values: AdminAppointmentValues) => {
+  const onSubmit = async (values: AdminAppointmentValues) => {
     const startAt = parseISO(`${values.date}T${values.startTime}:00`);
     const endAt = addMinutes(startAt, Number(values.durationMinutes));
 
@@ -179,22 +177,37 @@ export function AppointmentFormDialog({
       return;
     }
 
-    const customer = dataStore.upsertCustomer({
-      id: values.customerId || undefined,
-      name: values.customerName,
-      phone: onlyDigits(values.customerPhone),
-      email: values.customerEmail || undefined,
-    });
+    try {
+      const customer = await dataStore.upsertCustomer({
+        id: values.customerId || undefined,
+        name: values.customerName,
+        phone: onlyDigits(values.customerPhone),
+        email: values.customerEmail || undefined,
+      });
 
-    const depositAmount = calculateDeposit(
-      Number(values.totalPrice),
-      data.settings.depositAmount
-    );
+      const depositAmount = calculateDeposit(
+        Number(values.totalPrice),
+        data.settings.depositAmount
+      );
 
-    if (appointment) {
-      dataStore.patchAppointment(
-        appointment.id,
-        {
+      if (appointment) {
+        await dataStore.patchAppointment(
+          appointment.id,
+          {
+            customerId: customer.id,
+            serviceId: values.serviceId,
+            optionIds: values.optionIds,
+            startAt: startAt.toISOString(),
+            endAt: endAt.toISOString(),
+            status: values.status as AppointmentStatus,
+            totalPrice: Number(values.totalPrice),
+            depositAmount,
+            notes: values.notes,
+          },
+          "Agendamento editado"
+        );
+      } else {
+        await dataStore.createAppointment({
           customerId: customer.id,
           serviceId: values.serviceId,
           optionIds: values.optionIds,
@@ -204,26 +217,15 @@ export function AppointmentFormDialog({
           totalPrice: Number(values.totalPrice),
           depositAmount,
           notes: values.notes,
-        },
-        "Agendamento editado"
-      );
-    } else {
-      dataStore.createAppointment({
-        customerId: customer.id,
-        serviceId: values.serviceId,
-        optionIds: values.optionIds,
-        startAt: startAt.toISOString(),
-        endAt: endAt.toISOString(),
-        status: values.status as AppointmentStatus,
-        totalPrice: Number(values.totalPrice),
-        depositAmount,
-        notes: values.notes,
-        historyAction: "Criado pelo painel",
-      });
-    }
+          historyAction: "Criado pelo painel",
+        });
+      }
 
-    onSaved?.();
-    onOpenChange(false);
+      onSaved?.();
+      onOpenChange(false);
+    } catch {
+      toast.error("Não consegui salvar o agendamento no banco.");
+    }
   };
 
   return (
@@ -266,7 +268,7 @@ export function AppointmentFormDialog({
               <Label htmlFor="customerName">Nome</Label>
               <Input id="customerName" {...form.register("customerName")} />
               {form.formState.errors.customerName && (
-                <p className="text-xs text-[#530F0E]">
+                <p className="text-xs text-[var(--color-primary)]">
                   {form.formState.errors.customerName.message}
                 </p>
               )}
@@ -369,7 +371,7 @@ export function AppointmentFormDialog({
           )}
 
           {conflict && (
-            <p className="rounded-xl bg-[#F3A0AA] px-3 py-2 text-sm text-[#530F0E]">
+            <p className="rounded-xl bg-[#B78388] px-3 py-2 text-sm text-[#F8F1EC]">
               Este horário conflita com outro agendamento, bloqueio ou almoço.
             </p>
           )}

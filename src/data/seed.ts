@@ -67,7 +67,6 @@ export const seedServices: Service[] = [
     description: "Preparação das unhas e esmaltação tradicional com acabamento impecável.",
     price: 35,
     durationMinutes: 45,
-    bufferMinutes: 10,
     active: true,
   },
   {
@@ -76,7 +75,6 @@ export const seedServices: Service[] = [
     description: "Fortalecimento com banho de gel para unhas naturais mais resistentes.",
     price: 80,
     durationMinutes: 90,
-    bufferMinutes: 15,
     active: true,
   },
   {
@@ -85,7 +83,6 @@ export const seedServices: Service[] = [
     description: "Extensão e alongamento em gel com modelagem personalizada.",
     price: 150,
     durationMinutes: 150,
-    bufferMinutes: 15,
     active: true,
   },
   {
@@ -94,7 +91,6 @@ export const seedServices: Service[] = [
     description: "Manutenção completa do alongamento em gel, incluindo lixamento e retoques.",
     price: 100,
     durationMinutes: 120,
-    bufferMinutes: 15,
     active: true,
   },
   {
@@ -103,7 +99,6 @@ export const seedServices: Service[] = [
     description: "Remoção segura de gel ou procedimentos anteriores.",
     price: 30,
     durationMinutes: 30,
-    bufferMinutes: 10,
     active: true,
   },
 ];

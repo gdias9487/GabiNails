@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { dataStore } from "@/lib/repositories/data-store";
 import { defaultSettings } from "@/data/seed";
 import type { AppData } from "@/types";
@@ -29,5 +29,8 @@ function getServerSnapshot(): AppData {
 }
 
 export function useAppData(): AppData {
+  useEffect(() => {
+    dataStore.startPull();
+  }, []);
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

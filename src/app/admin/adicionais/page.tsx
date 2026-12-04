@@ -70,7 +70,7 @@ export default function AdicionaisPage() {
     setOpen(true);
   };
 
-  const onSubmit = (values: OptionFormValues) => {
+  const onSubmit = async (values: OptionFormValues) => {
     const option: ServiceOption = {
       id: editing?.id ?? generateId("opt"),
       name: values.name,
@@ -80,9 +80,13 @@ export default function AdicionaisPage() {
       active: values.active,
       serviceIds: values.serviceIds,
     };
-    dataStore.saveOption(option);
-    toast.success(editing ? "Adicional atualizado" : "Adicional criado");
-    setOpen(false);
+    try {
+      await dataStore.saveOption(option);
+      toast.success(editing ? "Adicional atualizado" : "Adicional criado");
+      setOpen(false);
+    } catch {
+      toast.error("Não consegui salvar o adicional no banco.");
+    }
   };
 
   return (
@@ -107,7 +111,7 @@ export default function AdicionaisPage() {
           {data.options.map((o) => (
             <li
               key={o.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[#F8E5D7] px-4 py-3 shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 shadow-sm"
             >
               <div>
                 <p className="font-medium">
@@ -128,8 +132,10 @@ export default function AdicionaisPage() {
                 <Switch
                   checked={o.active}
                   onCheckedChange={(active) => {
-                    dataStore.saveOption({ ...o, active });
-                    toast.success(active ? "Ativado" : "Desativado");
+                    void dataStore.saveOption({ ...o, active }).then(
+                      () => toast.success(active ? "Ativado" : "Desativado"),
+                      () => toast.error("Não consegui atualizar o adicional."),
+                    );
                   }}
                 />
                 <Button size="sm" variant="outline" onClick={() => openEdit(o)}>

@@ -1,8 +1,12 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowOut } from "@/components/site/marks";
+import { PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
+import { createTxid } from "@/lib/pix-mock";
+import { useAppData } from "@/hooks/use-app-data";
+import { calculateDeposit, calculateRemaining } from "@/lib/utils";
 
 const MONTHS = [
   "Janeiro",
@@ -88,7 +92,10 @@ function clampQty(value: number) {
 }
 
 export function BookingForm() {
+  const router = useRouter();
   const params = useSearchParams();
+  const studio = useAppData();
+  const depositSetting = studio.settings.depositAmount;
   const today = useMemo(() => startOfToday(), []);
   const maxMonth = useMemo(() => new Date(today.getFullYear(), today.getMonth() + 6, 1), [today]);
   const requested = ALIASES[params.get("servico") ?? ""] ?? params.get("servico");
@@ -110,6 +117,40 @@ export function BookingForm() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [result, setResult] = useState("");
+
+  useEffect(() => {
+    const draft = readPixDraft();
+    if (!draft) return;
+    if (draft.service && MAIN_IDS.includes(draft.service as (typeof MAIN_IDS)[number])) {
+      setService(draft.service);
+    }
+    setLevel(draft.level);
+    setExtras((current) => {
+      const next = { ...current };
+      for (const item of EXTRAS) {
+        const saved = draft.extras[item.id];
+        if (saved) next[item.id] = { on: saved.on, qty: clampQty(saved.qty) };
+      }
+      return next;
+    });
+    if (draft.date) {
+      const [year, month] = draft.date.split("-").map(Number);
+      setDate(draft.date);
+      setViewYear(year);
+      setViewMonth(month - 1);
+    }
+    setTime(draft.time);
+    const form = document.getElementById("booking-form");
+    if (!(form instanceof HTMLFormElement)) return;
+    const setValue = (name: string, value: string) => {
+      const field = form.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = value;
+    };
+    setValue("name", draft.name);
+    setValue("email", draft.email);
+    setValue("phone", draft.phone);
+    setValue("note", draft.note);
+  }, []);
 
   const isArt = service === "art";
   const selectedService = SERVICES.flatMap((group) => [...group.items]).find((item) => item.id === service);
@@ -201,26 +242,26 @@ export function BookingForm() {
     const lines = chosenExtras.map((item) => extraLine(item.id));
     const note = String(data.get("note") || "").trim();
     const email = String(data.get("email") || "").trim();
-    const when = String(data.get("date")).split("-").reverse().join("/");
-    const message = [
-      "Oi, Gabi! Quero agendar um horário.",
-      label ? `Serviço: ${label}` : "",
-      levelLabel ? `Nível: ${levelLabel}` : "",
-      ...lines,
-      `Valor: ${brl(priced.total)}`,
-      `Data: ${when}`,
-      `Horário: ${data.get("time")}`,
-      `Nome: ${data.get("name")}`,
-      `WhatsApp: ${data.get("phone")}`,
-      email ? `E-mail: ${email}` : "",
-      note ? `Observação: ${note}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    setResult(
-      `Pedido pronto para a Gabi.\n${[label, levelLabel, ...lines, brl(priced.total)].filter(Boolean).join("\n")}\n${when} às ${data.get("time")}\n${data.get("name")}\nO WhatsApp abre com essa mensagem. O horário só fica reservado depois que ela confirmar.`,
-    );
-    window.open(`https://wa.me/5581982122921?text=${encodeURIComponent(message)}`, "_blank", "noopener");
+    writePixDraft({
+      service,
+      level,
+      extras,
+      serviceLabel: label,
+      levelLabel,
+      lines,
+      total: priced.total,
+      deposit: calculateDeposit(priced.total, depositSetting),
+      date: String(data.get("date")),
+      time: String(data.get("time")),
+      name: String(data.get("name")),
+      phone: String(data.get("phone")),
+      email,
+      note,
+      txid: createTxid(),
+      expiresAt: Date.now() + PIX_TTL_MS,
+      paidAt: null,
+    });
+    router.push("/agendar/pagamento");
   }
 
   return (
@@ -232,8 +273,9 @@ export function BookingForm() {
             Bora agendar o seu <em>set.</em>
           </h1>
           <p>
-            Escolhe o serviço, o dia e o horário. A Gabi confirma pelo WhatsApp — o horário só fica marcado
-            depois da resposta dela.
+            Escolhe o serviço, o dia e o horário. O Pix reserva com o sinal. Depois do pagamento, envia
+            o comprovante no WhatsApp da Gabi. Ela confirma o agendamento manualmente. O restante é
+            pago no atendimento.
           </p>
         </div>
 
@@ -476,13 +518,16 @@ export function BookingForm() {
 
         <div className="booking-submit">
           <p className="booking-total" hidden={!priced}>
-            {priced ? `Total ${brl(priced.total)}` : ""}
+            {priced ? `Sinal ${brl(calculateDeposit(priced.total, depositSetting))}` : ""}
           </p>
           <p className="booking-disclaimer">
-            Ao enviar, o WhatsApp abre com o pedido. O horário só fica reservado depois que a Gabi confirmar.
+            {priced
+              ? `O serviço fica ${brl(priced.total)}. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia.`
+              : "O Pix da próxima tela é só o sinal, no valor que a Gabi definiu."}{" "}
+            A tela é uma simulação. Nenhum valor sai da conta.
           </p>
           <button className="btn" type="submit">
-            Enviar pelo WhatsApp <ArrowOut />
+            Ir para o pagamento <ArrowOut />
           </button>
           <p id="booking-result" role="status" hidden={!result}>
             {result}

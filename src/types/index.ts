@@ -12,7 +12,6 @@ export interface Service {
   description: string;
   price: number;
   durationMinutes: number;
-  bufferMinutes: number;
   active: boolean;
 }
 
@@ -47,6 +46,7 @@ export interface Appointment {
   totalPrice: number;
   depositAmount: number;
   notes?: string;
+  googleEventId?: string;
   expiresAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -66,6 +66,7 @@ export interface BlockedPeriod {
   endAt: string;
   reason: string;
   notes?: string;
+  googleEventId?: string;
 }
 
 export interface DaySchedule {
