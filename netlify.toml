@@ -1,0 +1,4 @@
+[build.environment]
+  # The branch name is not a credential. Netlify otherwise flags the word
+  # wherever it appears in the Next.js build output.
+  SECRETS_SCAN_OMIT_KEYS = "NEON_BRANCH"

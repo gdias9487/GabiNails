@@ -495,7 +495,7 @@ Neon exposes branch-scoped logs for Functions and Object Storage today (`aws-us-
 
 ```bash
 neon logs query --since 1h
-neon logs query --branch production --source function --minimum-severity error --since 6h
+neon logs query --branch <your-neon-branch-id> --source function --minimum-severity error --since 6h
 ```
 
 CLI flags, LogQL, MCP fallback, Loki HTTP, Grafana URLs, and `@neon/sdk` pagination: [references/logs-loki.md](https://neon.com/docs/ai/skills/neon/references/logs-loki.md).

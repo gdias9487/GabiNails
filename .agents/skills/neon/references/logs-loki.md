@@ -6,7 +6,7 @@ Use Neon CLI 3.1 or newer first. **Decide which branch you are querying.** Witho
 
 ```bash
 neon logs query --since 1h
-neon logs query --branch production --source function --minimum-severity error --since 6h
+neon logs query --branch <your-neon-branch-id> --source function --minimum-severity error --since 6h
 neon logs query --source storage --since 1h --output json
 neon logs fields
 neon logs field-values service_name --since 1h
