@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addYearsToDateKey } from "@/lib/recurrence";
 
 const phoneRegex = /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/;
 
@@ -62,19 +63,82 @@ export const blockFormSchema = z
   .object({
     startDate: z.string().min(1, "Data inicial obrigatória"),
     startTime: z.string().min(1, "Horário inicial obrigatório"),
-    endDate: z.string().min(1, "Data final obrigatória"),
+    endDate: z.string().optional(),
     endTime: z.string().min(1, "Horário final obrigatório"),
-    reason: z.string().min(2, "Motivo obrigatório"),
+    reason: z.string().min(2, "Adiciona um título"),
     notes: z.string().optional(),
+    repeat: z.boolean(),
+    frequency: z.enum(["weekly", "daily", "weekdays"]),
+    untilDate: z.string().optional(),
   })
-  .refine(
-    (data) => {
-      const start = new Date(`${data.startDate}T${data.startTime}`);
-      const end = new Date(`${data.endDate}T${data.endTime}`);
-      return end > start;
-    },
-    { message: "O fim deve ser após o início", path: ["endTime"] }
-  );
+  .superRefine((data, ctx) => {
+    const startMinutes = timeToMinutes(data.startTime);
+    const endMinutes = timeToMinutes(data.endTime);
+    if (data.repeat) {
+      if (endMinutes <= startMinutes) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "O horário final tem que ser depois do inicial.",
+          path: ["endTime"],
+        });
+      }
+      if (!data.untilDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Escolhe até quando repetir.",
+          path: ["untilDate"],
+        });
+      } else if (data.untilDate < data.startDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "A repetição tem que ir até o dia inicial ou depois.",
+          path: ["untilDate"],
+        });
+      } else if (data.untilDate > addYearsToDateKey(data.startDate, 2)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "A repetição pode ir no máximo até 2 anos.",
+          path: ["untilDate"],
+        });
+      }
+      if (data.frequency === "weekdays" && isWeekend(data.startDate)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Dias úteis começam numa segunda a sexta.",
+          path: ["startDate"],
+        });
+      }
+      return;
+    }
+    if (!data.endDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Data final obrigatória",
+        path: ["endDate"],
+      });
+      return;
+    }
+    const start = new Date(`${data.startDate}T${data.startTime}`);
+    const end = new Date(`${data.endDate}T${data.endTime}`);
+    if (!(end > start)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "O fim deve ser após o início",
+        path: ["endTime"],
+      });
+    }
+  });
+
+function timeToMinutes(value: string) {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function isWeekend(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const weekday = new Date(year, month - 1, day).getDay();
+  return weekday === 0 || weekday === 6;
+}
 
 export type BlockFormValues = z.infer<typeof blockFormSchema>;
 

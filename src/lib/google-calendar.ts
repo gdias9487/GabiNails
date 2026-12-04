@@ -1,4 +1,5 @@
 import { JWT } from "google-auth-library";
+import { googleRRule } from "@/lib/recurrence";
 import type { BlockedPeriod } from "@/types";
 
 const SCOPE = "https://www.googleapis.com/auth/calendar.events";
@@ -12,12 +13,16 @@ export function googleCalendarConfigured() {
   );
 }
 
-export function calendarEventBody(block: Pick<BlockedPeriod, "reason" | "notes" | "startAt" | "endAt">) {
+export function calendarEventBody(
+  block: Pick<BlockedPeriod, "reason" | "notes" | "startAt" | "endAt" | "recurrence">,
+) {
+  const rule = googleRRule(block);
   return {
     summary: block.reason,
     description: block.notes?.trim() || "Bloqueio criado no painel da Gabi.",
     start: { dateTime: block.startAt, timeZone: TIMEZONE },
     end: { dateTime: block.endAt, timeZone: TIMEZONE },
+    ...(rule ? { recurrence: [rule] } : {}),
   };
 }
 

@@ -1,0 +1,3 @@
+ALTER TABLE "blocked_periods" ADD COLUMN "recurrence" text;--> statement-breakpoint
+ALTER TABLE "blocked_periods" ADD COLUMN "recurrence_until" date;--> statement-breakpoint
+ALTER TABLE "blocked_periods" ADD CONSTRAINT "blocked_periods_recurrence_pair" CHECK (("blocked_periods"."recurrence" is null and "blocked_periods"."recurrence_until" is null) or ("blocked_periods"."recurrence" in ('daily', 'weekly', 'weekdays') and "blocked_periods"."recurrence_until" is not null));

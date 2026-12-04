@@ -16,6 +16,7 @@ import type {
   LunchBreak,
   TimeSlot,
 } from "@/types";
+import { blockOccursOn } from "@/lib/recurrence";
 import { minutesToTime, overlaps, parseTimeToMinutes } from "@/lib/utils";
 
 export const OCCUPYING_STATUSES: AppointmentStatus[] = [
@@ -40,6 +41,10 @@ export interface AvailabilityParams {
   minAdvanceHours?: number;
   now?: Date;
   excludeAppointmentId?: string;
+}
+
+function clock(date: Date): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 function setTimeOnDate(date: Date, time: string): Date {
@@ -94,6 +99,16 @@ export function buildBusyIntervals(params: {
   }
 
   for (const block of blockedPeriods) {
+    if (block.recurrence) {
+      if (!blockOccursOn(block, date)) continue;
+      const start = new Date(block.startAt);
+      const end = new Date(block.endAt);
+      intervals.push({
+        start: setTimeOnDate(date, clock(start)),
+        end: setTimeOnDate(date, clock(end)),
+      });
+      continue;
+    }
     const start = new Date(block.startAt);
     const end = new Date(block.endAt);
     if (overlaps(start, end, dayStart, dayEnd)) {

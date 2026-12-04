@@ -60,6 +60,8 @@ export interface AppointmentHistoryEntry {
   detail?: string;
 }
 
+export type BlockFrequency = "daily" | "weekly" | "weekdays";
+
 export interface BlockedPeriod {
   id: string;
   startAt: string;
@@ -67,6 +69,11 @@ export interface BlockedPeriod {
   reason: string;
   notes?: string;
   googleEventId?: string;
+  /** Same local hours repeat until `until` (YYYY-MM-DD, inclusive). */
+  recurrence?: {
+    frequency: BlockFrequency;
+    until: string;
+  };
 }
 
 export interface DaySchedule {

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgEnum,
@@ -137,11 +138,17 @@ export const blockedPeriods = pgTable(
     reason: text("reason").notNull(),
     notes: text("notes"),
     googleEventId: text("google_event_id"),
+    recurrence: text("recurrence"),
+    recurrenceUntil: date("recurrence_until"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("blocked_periods_start_at_idx").on(table.startAt),
     check("blocked_periods_end_after_start", sql`${table.endAt} > ${table.startAt}`),
+    check(
+      "blocked_periods_recurrence_pair",
+      sql`(${table.recurrence} is null and ${table.recurrenceUntil} is null) or (${table.recurrence} in ('daily', 'weekly', 'weekdays') and ${table.recurrenceUntil} is not null)`,
+    ),
   ],
 );
 

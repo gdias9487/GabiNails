@@ -1324,6 +1324,77 @@ html {
     grid-template-columns: 84px 1fr;
   }
 }
+@media (max-width: 640px) {
+  .site .wrap,
+  .site .booking-flow,
+  .site form,
+  .site fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .site .booking-flow {
+    padding: 22px 14px 28px;
+    box-shadow: 4px 4px 0 var(--pink);
+    gap: 28px;
+  }
+  .site .service-picker {
+    gap: 10px;
+  }
+  .site .pick-card {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+  }
+  .site .pick-card .pick-copy {
+    min-width: 0;
+  }
+  .site .pick-card .pick-price {
+    white-space: normal;
+    text-align: right;
+  }
+  .site .extra-check {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .site .extra-check > label,
+  .site label.extra-check {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .site .extra-check .pick-copy {
+    min-width: 0;
+  }
+  .site .extra-check .pick-price {
+    margin-left: 30px;
+  }
+  .site .detail-stack label {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 10px 14px 0;
+  }
+  .site .detail-stack input {
+    padding: 4px 0 12px;
+  }
+  .site .booking-submit .btn,
+  .site .pay-actions .btn,
+  .site .pay-card .btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+  .site .pay-row {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .site .pay-row dd {
+    overflow-wrap: anywhere;
+  }
+  .site .pay-code {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+}
 
 .site .gallery {
   position: relative;
@@ -1730,6 +1801,24 @@ html:has(.studio-app) [role="alertdialog"] :is(input, textarea, select) {
   background: var(--admin-inset);
   color: var(--admin-text);
   border-radius: 16px;
+}
+html:has(.studio-app) [role="dialog"] .block-composer :is(input, textarea) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html:has(.studio-app) [role="dialog"] .block-composer .block-title {
+  border-bottom: 1px solid var(--admin-line);
+  padding: 0 0 8px;
+  font-size: 1.6rem;
+}
+html:has(.studio-app) [role="dialog"] .block-composer .block-title:focus {
+  border-bottom-color: var(--admin-bordo);
+}
+html:has(.studio-app) [role="dialog"] .block-composer textarea {
+  min-height: 2.5rem;
+  padding: 6px 2px;
 }
 .studio-app .rounded-2xl:not(button):not(input):not(textarea) {
   border-color: var(--admin-line);

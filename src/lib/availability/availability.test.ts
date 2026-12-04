@@ -225,6 +225,60 @@ describe("getAvailableSlots", () => {
     expect(slots.some((s) => s.label === "16:00")).toBe(true);
   });
 
+  it("repete o bloqueio na mesma semana até a data final", () => {
+    const blocks: BlockedPeriod[] = [
+      {
+        id: "b-week",
+        startAt: atDay(mon, 14).toISOString(),
+        endAt: atDay(mon, 16).toISOString(),
+        reason: "Folga",
+        recurrence: { frequency: "weekly", until: "2026-08-17" },
+      },
+    ];
+    const params = {
+      durationMinutes: 60,
+      schedule: weekdaySchedule,
+      lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
+      blockedPeriods: blocks,
+      appointments: [],
+      slotIntervalMinutes: 30,
+      now,
+    };
+    const openAt = (day: Date, label: string) =>
+      getAvailableSlots({ ...params, date: day }).some((slot) => slot.label === label);
+
+    expect(openAt(mon, "14:00")).toBe(false);
+    expect(openAt(addDays(mon, 7), "15:00")).toBe(false);
+    expect(openAt(addDays(mon, 1), "14:00")).toBe(true);
+    expect(openAt(addDays(mon, 14), "14:00")).toBe(false);
+    expect(openAt(addDays(mon, 21), "14:00")).toBe(true);
+  });
+
+  it("repete em dias úteis e para no sábado", () => {
+    const tuesday = addDays(mon, 1);
+    const blocks: BlockedPeriod[] = [
+      {
+        id: "b-days",
+        startAt: atDay(tuesday, 9).toISOString(),
+        endAt: atDay(tuesday, 10).toISOString(),
+        reason: "Manutenção",
+        recurrence: { frequency: "weekdays", until: "2026-08-10" },
+      },
+    ];
+    const params = {
+      durationMinutes: 60,
+      schedule: weekdaySchedule,
+      lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
+      blockedPeriods: blocks,
+      appointments: [],
+      slotIntervalMinutes: 30,
+      now,
+    };
+    expect(getAvailableSlots({ ...params, date: tuesday }).some((slot) => slot.label === "09:00")).toBe(false);
+    expect(getAvailableSlots({ ...params, date: addDays(mon, 5) }).some((slot) => slot.label === "09:00")).toBe(true);
+    expect(getAvailableSlots({ ...params, date: addDays(mon, 7) }).some((slot) => slot.label === "09:00")).toBe(false);
+  });
+
   it("pending_payment ocupa horário", () => {
     const pending = apt(atDay(mon, 9), addMinutes(atDay(mon, 9), 90), "pending_payment");
     const slots = getAvailableSlots({
