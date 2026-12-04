@@ -2,3 +2,6 @@
   # The branch name is not a credential. Netlify otherwise flags the word
   # wherever it appears in the Next.js build output.
   SECRETS_SCAN_OMIT_KEYS = "NEON_BRANCH"
+  # Turbopack stores compiled server code, including env values, in this cache.
+  # The published site is still scanned.
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache"
