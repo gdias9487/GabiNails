@@ -68,6 +68,8 @@ export const blockFormSchema = z
     reason: z.string().min(2, "Adiciona um título"),
     notes: z.string().optional(),
     repeat: z.boolean(),
+    forever: z.boolean(),
+    allDay: z.boolean(),
     frequency: z.enum(["weekly", "daily", "weekdays"]),
     untilDate: z.string().optional(),
   })
@@ -75,12 +77,22 @@ export const blockFormSchema = z
     const startMinutes = timeToMinutes(data.startTime);
     const endMinutes = timeToMinutes(data.endTime);
     if (data.repeat) {
-      if (endMinutes <= startMinutes) {
+      if (!data.allDay && endMinutes <= startMinutes) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "O horário final tem que ser depois do inicial.",
           path: ["endTime"],
         });
+      }
+      if (data.forever) {
+        if (data.frequency === "weekdays" && isWeekend(data.startDate)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Dias úteis começam numa segunda a sexta.",
+            path: ["startDate"],
+          });
+        }
+        return;
       }
       if (!data.untilDate) {
         ctx.addIssue({
@@ -120,6 +132,16 @@ export const blockFormSchema = z
     }
     const start = new Date(`${data.startDate}T${data.startTime}`);
     const end = new Date(`${data.endDate}T${data.endTime}`);
+    if (data.allDay) {
+      if (data.endDate < data.startDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "O fim deve ser após o início",
+          path: ["endDate"],
+        });
+      }
+      return;
+    }
     if (!(end > start)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

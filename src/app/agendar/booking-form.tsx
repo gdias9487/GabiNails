@@ -117,6 +117,8 @@ export function BookingForm() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [result, setResult] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsChecked, setTermsChecked] = useState(false);
 
   useEffect(() => {
     const draft = readPixDraft();
@@ -264,9 +266,63 @@ export function BookingForm() {
     router.push("/agendar/pagamento");
   }
 
+  const depositLabel = brl(priced ? calculateDeposit(priced.total, depositSetting) : depositSetting);
+
+  useEffect(() => {
+    if (termsAccepted) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.getElementById("terms-title")?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [termsAccepted]);
+
   return (
     <div className="wrap">
-      <form id="booking-form" className="booking-flow" onSubmit={onSubmit}>
+      {termsAccepted ? null : (
+        <div className="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+          <div className="terms-modal-card booking-terms">
+            <h2 id="terms-title" tabIndex={-1}>
+              Termos do agendamento
+            </h2>
+            <p>Leia e concorde para seguir com o horário.</p>
+            <ol>
+              <li>
+                Os valores do site são uma estimativa. O valor real varia de acordo com as necessidades de
+                cada cliente e é estipulado na hora do atendimento.
+              </li>
+              <li>
+                O sinal de {depositLabel} só é devolvido se você avisar o cancelamento com 48 horas de
+                antecedência.
+              </li>
+              <li>Chegue no horário. A agenda é fechada, uma cliente seguida da outra.</li>
+              <li>Venha sem esmalte.</li>
+              <li>A tolerância de atraso é de 15 minutos. Passou disso, o atendimento não é feito.</li>
+              <li>Chegar depois do horário combinado afeta a decoração.</li>
+              <li>Saia cedo e se programe, principalmente em dia de chuva ou horário de pico.</li>
+              <li>Traga em mente a referência de como quer o set.</li>
+            </ol>
+            <label className="terms-check">
+              <input
+                type="checkbox"
+                checked={termsChecked}
+                onChange={(event) => setTermsChecked(event.target.checked)}
+              />
+              <span>Li e concordo com os termos do agendamento.</span>
+            </label>
+            <button
+              className="btn"
+              type="button"
+              disabled={!termsChecked}
+              onClick={() => setTermsAccepted(true)}
+            >
+              Continuar para o agendamento
+            </button>
+          </div>
+        </div>
+      )}
+      <form id="booking-form" className="booking-flow" onSubmit={onSubmit} inert={termsAccepted ? undefined : true}>
         <div className="booking-intro">
           <p className="eyebrow">Um horarinho pra você</p>
           <h1>
@@ -522,8 +578,8 @@ export function BookingForm() {
           </p>
           <p className="booking-disclaimer">
             {priced
-              ? `O serviço fica ${brl(priced.total)}. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia.`
-              : "O Pix da próxima tela é só o sinal, no valor que a Gabi definiu."}{" "}
+              ? `O serviço fica ${brl(priced.total)}, uma estimativa. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia. O valor real é definido no atendimento.`
+              : "Os valores do site são uma estimativa. O valor real é definido no atendimento. O Pix da próxima tela é só o sinal, no valor que a Gabi definiu."}{" "}
             A tela é uma simulação. Nenhum valor sai da conta.
           </p>
           <button className="btn" type="submit">

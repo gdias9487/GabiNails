@@ -55,7 +55,7 @@ export const defaultSettings: StudioSettings = {
     endTime: "13:00",
   },
   cancellationPolicy:
-    "O sinal reserva exclusivamente o horário escolhido. Cancelamentos ou alterações devem ser solicitados com pelo menos 24 horas de antecedência. Em caso de ausência ou cancelamento fora do prazo, o sinal não será devolvido.",
+    "O sinal reserva exclusivamente o horário escolhido. Ele só é devolvido se o cancelamento for avisado com pelo menos 48 horas de antecedência. Fora desse prazo, o sinal não é devolvido.",
   whatsappMessage:
     "Olá! Gostaria de informações sobre agendamento na Gabi Barros Nails.",
 };

@@ -30,7 +30,8 @@ export function blockOccursOn(block: BlockedPeriod, day: Date): boolean {
   if (!recurrence) return false;
   const key = localDateKey(day);
   const startKey = localDateKey(new Date(block.startAt));
-  if (key < startKey || key > recurrence.until) return false;
+  if (key < startKey) return false;
+  if (recurrence.until && key > recurrence.until) return false;
   if (recurrence.frequency === "daily") return true;
   if (recurrence.frequency === "weekdays") {
     const weekday = day.getDay();
@@ -41,9 +42,11 @@ export function blockOccursOn(block: BlockedPeriod, day: Date): boolean {
 
 export function recurrenceSummary(block: Pick<BlockedPeriod, "startAt" | "recurrence">): string | null {
   if (!block.recurrence) return null;
+  const phrase = frequencyPhrase(block.recurrence.frequency, new Date(block.startAt).getDay());
+  if (!block.recurrence.until) return `${phrase}, sempre`;
   const until = block.recurrence.until.split("-");
   const untilLabel = until.length === 3 ? `${until[2]}/${until[1]}/${until[0]}` : block.recurrence.until;
-  return `${frequencyPhrase(block.recurrence.frequency, new Date(block.startAt).getDay())}, até ${untilLabel}`;
+  return `${phrase}, até ${untilLabel}`;
 }
 
 export function frequencyPhrase(frequency: BlockFrequency, weekday: number): string {
@@ -56,13 +59,13 @@ export function frequencyPhrase(frequency: BlockFrequency, weekday: number): str
 /** Google Calendar RRULE. UNTIL is the end of the last civil day in America/Recife (UTC-3, no DST). */
 export function googleRRule(block: Pick<BlockedPeriod, "startAt" | "recurrence">): string | null {
   if (!block.recurrence) return null;
-  const until = recifeEndOfDayUtcStamp(block.recurrence.until);
-  if (block.recurrence.frequency === "daily") return `RRULE:FREQ=DAILY;UNTIL=${until}`;
+  const until = block.recurrence.until ? `;UNTIL=${recifeEndOfDayUtcStamp(block.recurrence.until)}` : "";
+  if (block.recurrence.frequency === "daily") return `RRULE:FREQ=DAILY${until}`;
   if (block.recurrence.frequency === "weekdays") {
-    return `RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=${until}`;
+    return `RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR${until}`;
   }
   const weekday = recifeWeekdayIndex(block.startAt);
-  return `RRULE:FREQ=WEEKLY;BYDAY=${WEEKDAY_RRULE[weekday]};UNTIL=${until}`;
+  return `RRULE:FREQ=WEEKLY;BYDAY=${WEEKDAY_RRULE[weekday]}${until}`;
 }
 
 function recifeWeekdayIndex(iso: string): number {

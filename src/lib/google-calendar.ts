@@ -14,16 +14,33 @@ export function googleCalendarConfigured() {
 }
 
 export function calendarEventBody(
-  block: Pick<BlockedPeriod, "reason" | "notes" | "startAt" | "endAt" | "recurrence">,
+  block: Pick<BlockedPeriod, "reason" | "notes" | "startAt" | "endAt" | "recurrence" | "allDay">,
 ) {
   const rule = googleRRule(block);
+  const when = block.allDay
+    ? {
+        start: { date: recifeDateKey(block.startAt) },
+        end: { date: recifeDateKey(block.endAt) },
+      }
+    : {
+        start: { dateTime: block.startAt, timeZone: TIMEZONE },
+        end: { dateTime: block.endAt, timeZone: TIMEZONE },
+      };
   return {
     summary: block.reason,
     description: block.notes?.trim() || "Bloqueio criado no painel da Gabi.",
-    start: { dateTime: block.startAt, timeZone: TIMEZONE },
-    end: { dateTime: block.endAt, timeZone: TIMEZONE },
+    ...when,
     ...(rule ? { recurrence: [rule] } : {}),
   };
+}
+
+function recifeDateKey(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
 }
 
 function calendarClient() {

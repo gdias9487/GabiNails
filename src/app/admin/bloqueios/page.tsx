@@ -35,7 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatDateTime, formatTime } from "@/lib/formatters";
+import { formatDateShort, formatDateTime, formatTime } from "@/lib/formatters";
 import { generateId } from "@/lib/utils";
 import { blockFormSchema, type BlockFormValues } from "@/schemas";
 import { EmptyState } from "@/components/ui-states";
@@ -61,6 +61,8 @@ function blankBlock(today = localDateKey(new Date())): BlockFormValues {
     reason: "",
     notes: "",
     repeat: false,
+    forever: false,
+    allDay: false,
     frequency: "weekly",
     untilDate: localDateKey(addMonths(new Date(`${today}T12:00:00`), 3)),
   };
@@ -108,6 +110,39 @@ function RepeatItem({ active, onSelect, children }: { active: boolean; onSelect:
 
 const chipClass =
   "relative inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-inset)] px-2.5 py-1.5 text-sm font-medium text-[var(--color-foreground)] hover:border-[var(--color-primary)]";
+
+function ToggleChip({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        chipClass,
+        pressed && "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]",
+      )}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function allDayLabel(block: BlockedPeriod) {
+  const start = formatDateShort(block.startAt);
+  const last = new Date(block.endAt);
+  last.setDate(last.getDate() - 1);
+  const end = formatDateShort(last);
+  if (start === end) return `${start} · Dia inteiro`;
+  return `${start} → ${end} · Dia inteiro`;
+}
 
 function Picker({
   id,
@@ -271,6 +306,8 @@ export default function BloqueiosPage() {
   const startTime = form.watch("startTime");
   const endTime = form.watch("endTime");
   const untilDate = form.watch("untilDate");
+  const allDay = form.watch("allDay");
+  const forever = form.watch("forever");
   const spansDays = !repeat && Boolean(endDate) && endDate !== startDate;
   const repeatLabel = repeat ? frequencyPhrase(frequency, weekdayOf(startDate)) : "Não se repete";
 
@@ -290,17 +327,24 @@ export default function BloqueiosPage() {
   );
 
   const onSubmit = async (values: BlockFormValues) => {
-    const endDate = values.repeat ? values.startDate : values.endDate;
+    const endKey = values.allDay
+      ? nextDateKey(values.repeat ? values.startDate : values.endDate || values.startDate)
+      : values.repeat
+        ? values.startDate
+        : values.endDate;
     const block: BlockedPeriod = {
       id: generateId("blk"),
-      startAt: new Date(`${values.startDate}T${values.startTime}:00`).toISOString(),
-      endAt: new Date(`${endDate}T${values.endTime}:00`).toISOString(),
+      startAt: new Date(`${values.startDate}T${values.allDay ? "00:00" : values.startTime}:00`).toISOString(),
+      endAt: new Date(`${endKey}T${values.allDay ? "00:00" : values.endTime}:00`).toISOString(),
       reason: values.reason,
       notes: values.notes || undefined,
-      recurrence:
-        values.repeat && values.untilDate
-          ? { frequency: values.frequency, until: values.untilDate }
-          : undefined,
+      allDay: values.allDay || undefined,
+      recurrence: values.repeat
+        ? {
+            frequency: values.frequency,
+            ...(values.forever || !values.untilDate ? {} : { until: values.untilDate }),
+          }
+        : undefined,
     };
     try {
       await dataStore.saveBlockedPeriod(block);
@@ -320,7 +364,7 @@ export default function BloqueiosPage() {
         <div>
           <h1 className="font-display text-3xl font-medium">Bloqueios</h1>
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Impedem novos agendamentos no intervalo. Pode ser um dia só ou o mesmo horário repetido. Com a agenda do Google ligada, o bloqueio aparece lá também.
+            Impedem novos agendamentos. Pode ser um horário, o dia inteiro, ou a mesma folga toda semana — inclusive para sempre. Com a agenda do Google ligada, o bloqueio aparece lá também.
           </p>
         </div>
         <Button
@@ -352,9 +396,13 @@ export default function BloqueiosPage() {
                   {b.reason}
                 </p>
                 <p className="text-sm text-[var(--color-muted-foreground)]">
-                  {b.recurrence
-                    ? `${formatTime(b.startAt)} → ${formatTime(b.endAt)}`
-                    : `${formatDateTime(b.startAt)} → ${formatDateTime(b.endAt)}`}
+                  {b.allDay
+                    ? b.recurrence
+                      ? "Dia inteiro"
+                      : allDayLabel(b)
+                    : b.recurrence
+                      ? `${formatTime(b.startAt)} → ${formatTime(b.endAt)}`
+                      : `${formatDateTime(b.startAt)} → ${formatDateTime(b.endAt)}`}
                 </p>
                 {b.recurrence ? (
                   <p className="text-sm text-[var(--color-muted-foreground)]">
@@ -432,11 +480,17 @@ export default function BloqueiosPage() {
                       />
                     </>
                   ) : null}
-                  <Picker id="startTime" type="time" label={startTime || "00:00"} registration={form.register("startTime")} />
-                  <span aria-hidden>–</span>
-                  <Picker id="endTime" type="time" label={endTime || "00:00"} registration={form.register("endTime")} />
+                  {allDay ? <span className="text-sm text-[var(--color-muted-foreground)]">o dia todo</span> : null}
+                  <span className={allDay ? "hidden" : "contents"}>
+                    <Picker id="startTime" type="time" label={startTime || "00:00"} registration={form.register("startTime")} />
+                    <span aria-hidden>–</span>
+                    <Picker id="endTime" type="time" label={endTime || "00:00"} registration={form.register("endTime")} />
+                  </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)]">
+                  <ToggleChip pressed={allDay} onClick={() => form.setValue("allDay", !allDay, { shouldValidate: true })}>
+                    Dia inteiro
+                  </ToggleChip>
                   <span>Recife</span>
                   <DropdownMenu>
                     <DropdownMenuTrigger className={chipClass}>
@@ -470,12 +524,20 @@ export default function BloqueiosPage() {
                 </div>
                 {repeat ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-[var(--color-muted-foreground)]">Termina em</span>
-                    <DateChip
-                      label={civilLabel(untilDate ?? "")}
-                      value={untilDate ?? ""}
-                      onChange={(next) => form.setValue("untilDate", next, { shouldValidate: true })}
-                    />
+                    <span className="text-[var(--color-muted-foreground)]">Termina</span>
+                    <ToggleChip pressed={forever} onClick={() => form.setValue("forever", true, { shouldValidate: true })}>
+                      Sempre
+                    </ToggleChip>
+                    <ToggleChip pressed={!forever} onClick={() => form.setValue("forever", false, { shouldValidate: true })}>
+                      Em uma data
+                    </ToggleChip>
+                    {forever ? null : (
+                      <DateChip
+                        label={civilLabel(untilDate ?? "")}
+                        value={untilDate ?? ""}
+                        onChange={(next) => form.setValue("untilDate", next, { shouldValidate: true })}
+                      />
+                    )}
                   </div>
                 ) : null}
                 {form.formState.errors.startDate ? (

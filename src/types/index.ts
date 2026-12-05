@@ -69,10 +69,12 @@ export interface BlockedPeriod {
   reason: string;
   notes?: string;
   googleEventId?: string;
-  /** Same local hours repeat until `until` (YYYY-MM-DD, inclusive). */
+  /** Covers each occurrence from local midnight to the next midnight. */
+  allDay?: boolean;
+  /** Same local hours repeat. Without `until`, the series does not end. */
   recurrence?: {
     frequency: BlockFrequency;
-    until: string;
+    until?: string;
   };
 }
 

@@ -279,6 +279,31 @@ describe("getAvailableSlots", () => {
     expect(getAvailableSlots({ ...params, date: addDays(mon, 7) }).some((slot) => slot.label === "09:00")).toBe(false);
   });
 
+  it("bloqueia a segunda inteira para sempre", () => {
+    const blocks: BlockedPeriod[] = [
+      {
+        id: "b-off",
+        startAt: startOfDay(mon).toISOString(),
+        endAt: addDays(startOfDay(mon), 1).toISOString(),
+        reason: "Folga",
+        allDay: true,
+        recurrence: { frequency: "weekly" },
+      },
+    ];
+    const params = {
+      durationMinutes: 60,
+      schedule: weekdaySchedule,
+      lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
+      blockedPeriods: blocks,
+      appointments: [],
+      slotIntervalMinutes: 30,
+      now,
+    };
+    expect(getAvailableSlots({ ...params, date: mon })).toEqual([]);
+    expect(getAvailableSlots({ ...params, date: addDays(mon, 364) })).toEqual([]);
+    expect(getAvailableSlots({ ...params, date: addDays(mon, 1) }).length).toBeGreaterThan(0);
+  });
+
   it("pending_payment ocupa horário", () => {
     const pending = apt(atDay(mon, 9), addMinutes(atDay(mon, 9), 90), "pending_payment");
     const slots = getAvailableSlots({

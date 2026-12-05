@@ -1197,6 +1197,89 @@ html {
   padding: 0;
   resize: vertical;
 }
+.site .terms-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+  background: rgba(48, 21, 14, 0.62);
+  overflow: auto;
+}
+.site .terms-modal-card {
+  width: min(560px, 100%);
+  max-height: min(88dvh, 760px);
+  overflow: auto;
+}
+.site .terms-modal h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+  line-height: 1.05;
+  outline: none;
+}
+.site .terms-modal h2 + p {
+  margin: 0;
+  color: var(--brown);
+}
+.site .terms-modal .btn {
+  width: 100%;
+  min-width: 0;
+}
+.site .terms-modal .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.site .booking-terms {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 20px 18px;
+  border: 1px solid var(--burgundy);
+  background: #f8e5d7;
+  text-align: left;
+  min-inline-size: 0;
+  box-shadow: 8px 8px 0 var(--pink);
+}
+.site .booking-terms ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: term;
+  font-size: 14px;
+  color: var(--wood);
+}
+.site .booking-terms li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  gap: 6px;
+  counter-increment: term;
+}
+.site .booking-terms li::before {
+  content: counter(term) ".";
+  font-weight: 700;
+  color: var(--burgundy);
+}
+.site .terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--burgundy);
+}
+.site .terms-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--burgundy);
+}
+.site .terms-check span {
+  min-width: 0;
+}
 .site .booking-submit {
   display: grid;
   justify-items: center;

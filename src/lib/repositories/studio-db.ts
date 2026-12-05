@@ -348,6 +348,7 @@ export async function persistBlockedPeriod(block: BlockedPeriod, options?: { syn
     googleEventId,
     recurrence: block.recurrence?.frequency ?? null,
     recurrenceUntil: block.recurrence?.until ?? null,
+    allDay: block.allDay ?? false,
   };
   try {
     await db
@@ -363,6 +364,7 @@ export async function persistBlockedPeriod(block: BlockedPeriod, options?: { syn
           googleEventId: values.googleEventId,
           recurrence: values.recurrence,
           recurrenceUntil: values.recurrenceUntil,
+          allDay: values.allDay,
         },
       });
   } catch (error) {
@@ -531,9 +533,10 @@ function toBlock(row: typeof blockedPeriods.$inferSelect): BlockedPeriod {
     reason: row.reason,
     notes: row.notes ?? undefined,
     googleEventId: row.googleEventId ?? undefined,
+    allDay: row.allDay,
     recurrence:
-      (frequency === "daily" || frequency === "weekly" || frequency === "weekdays") && row.recurrenceUntil
-        ? { frequency, until: row.recurrenceUntil }
+      frequency === "daily" || frequency === "weekly" || frequency === "weekdays"
+        ? { frequency, ...(row.recurrenceUntil ? { until: row.recurrenceUntil } : {}) }
         : undefined,
   };
 }

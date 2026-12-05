@@ -101,6 +101,10 @@ export function buildBusyIntervals(params: {
   for (const block of blockedPeriods) {
     if (block.recurrence) {
       if (!blockOccursOn(block, date)) continue;
+      if (block.allDay) {
+        intervals.push({ start: dayStart, end: dayEnd });
+        continue;
+      }
       const start = new Date(block.startAt);
       const end = new Date(block.endAt);
       intervals.push({

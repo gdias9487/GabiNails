@@ -1,0 +1,3 @@
+ALTER TABLE "blocked_periods" DROP CONSTRAINT "blocked_periods_recurrence_pair";--> statement-breakpoint
+ALTER TABLE "blocked_periods" ADD COLUMN "all_day" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "blocked_periods" ADD CONSTRAINT "blocked_periods_recurrence_pair" CHECK (("blocked_periods"."recurrence" is null and "blocked_periods"."recurrence_until" is null) or ("blocked_periods"."recurrence" in ('daily', 'weekly', 'weekdays')));

@@ -140,6 +140,7 @@ export const blockedPeriods = pgTable(
     googleEventId: text("google_event_id"),
     recurrence: text("recurrence"),
     recurrenceUntil: date("recurrence_until"),
+    allDay: boolean("all_day").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -147,7 +148,7 @@ export const blockedPeriods = pgTable(
     check("blocked_periods_end_after_start", sql`${table.endAt} > ${table.startAt}`),
     check(
       "blocked_periods_recurrence_pair",
-      sql`(${table.recurrence} is null and ${table.recurrenceUntil} is null) or (${table.recurrence} in ('daily', 'weekly', 'weekdays') and ${table.recurrenceUntil} is not null)`,
+      sql`(${table.recurrence} is null and ${table.recurrenceUntil} is null) or (${table.recurrence} in ('daily', 'weekly', 'weekdays'))`,
     ),
   ],
 );
