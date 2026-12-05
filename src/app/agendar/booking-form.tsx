@@ -29,7 +29,7 @@ const SERVICES = [
   {
     group: "Gel",
     items: [
-      { id: "aplicacao", title: "Aplicação em gel", detail: "Comprimento e formato do seu jeito.", price: 170 },
+      { id: "aplicacao", title: "Aplicação em gel", detail: "Extensor tips, no tamanho que você quiser.", price: 170 },
       { id: "banho", title: "Banho de gel", detail: "Brilho e resistência, no seu tamanho.", price: 125 },
       { id: "esmaltacao", title: "Esmaltação em gel", detail: "Cor em gel, com acabamento duradouro.", price: 80 },
     ],
@@ -293,8 +293,8 @@ export function BookingForm() {
                 cada cliente e é estipulado na hora do atendimento.
               </li>
               <li>
-                O sinal de {depositLabel} só é devolvido se você avisar o cancelamento com 48 horas de
-                antecedência.
+                O sinal de {depositLabel} não é devolvido. Com aviso de até 48 horas antes, ele pode ser
+                reaproveitado.
               </li>
               <li>Chegue no horário. A agenda é fechada, uma cliente seguida da outra.</li>
               <li>Venha sem esmalte.</li>

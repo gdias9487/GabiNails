@@ -86,13 +86,37 @@ html {
   margin-inline: auto;
 }
 .site .announcement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
   background: var(--burgundy);
   color: var(--cream);
   text-align: center;
-  padding: 8px 16px;
-  font-size: 11px;
-  letter-spacing: 0.15em;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+.site .announcement strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--pink);
+  color: var(--burgundy);
+  padding: 5px 14px 5px 10px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.site .announcement:hover strong {
+  background: var(--cream);
 }
 .site .header {
   display: flex;
@@ -195,6 +219,22 @@ html {
   margin: 25px 0 32px;
   font-size: 16px;
 }
+.site .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.site .btn-ig {
+  background: var(--pink);
+  color: var(--burgundy);
+  gap: 8px;
+  letter-spacing: 0.06em;
+}
+.site .btn-ig:hover {
+  background: var(--cream);
+  color: var(--burgundy);
+}
 .site .collage {
   position: relative;
   z-index: 2;
@@ -256,6 +296,12 @@ html {
   width: 1em;
   height: 1em;
   display: block;
+}
+.site .mark-instagram {
+  width: 1.05em;
+  height: 1.05em;
+  display: block;
+  flex: none;
 }
 .site .mark-arrow {
   width: 0.95em;
@@ -603,8 +649,20 @@ html {
     width: calc(100% - 36px);
   }
   .site .announcement {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding-inline: 10px;
     font-size: 9px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
+  }
+  .site .announcement strong {
+    gap: 5px;
+    padding: 4px 10px 4px 8px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .site .hero-actions .btn {
+    width: 100%;
   }
   .site .header {
     min-height: 92px;

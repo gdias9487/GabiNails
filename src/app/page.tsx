@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowOut, Sparkle } from "@/components/site/marks";
+import { ArrowOut, Instagram, Sparkle } from "@/components/site/marks";
 import { SiteFrame } from "@/components/site/site-frame";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ const SERVICES = [
     alt: "Aplicação em gel",
     tag: "01 / APLICAÇÃO",
     title: "Aplicação em gel",
-    text: "O comprimento e o formato que você ama.",
+    text: "Extensor tips, no tamanho que você quiser.",
     href: "/agendar?servico=aplicacao",
   },
   {
@@ -62,9 +62,21 @@ export default function HomePage() {
             Dos clássicos às decorações mais ousadas, unhas criativas e autênticas que traduzem a sua
             personalidade. Porque suas unhas também são uma forma de expressão.
           </p>
-          <a className="btn shadow" href="/agendar">
-            Agende seu horário <ArrowOut />
-          </a>
+          <div className="hero-actions">
+            <a className="btn shadow" href="/agendar">
+              Agende seu horário <ArrowOut />
+            </a>
+            <a
+              className="btn btn-ig shadow"
+              href="https://www.instagram.com/gabibarrosnails/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram da Gabi, @gabibarrosnails"
+            >
+              <Instagram />
+              gabibarrosnails <ArrowOut />
+            </a>
+          </div>
         </div>
 
         <div className="collage">
@@ -117,11 +129,11 @@ export default function HomePage() {
           <h2>
             Ei, bê!
             <br />
-            <em>Eu sou a Gabi.</em>
+            <em>Eu sou Gabi.</em>
           </h2>
           <p>
-            Especialista em alongamentos e desenhos à mão livre, apaixonada por transformar unhas em
-            pequenas obras de arte.
+            Especialista em alongamentos e desenhos à mão livre. Amo transformar unhas em pequenas obras
+            de arte.
           </p>
           <p>
             Acredito que cada set é uma oportunidade de expressar quem você é, sem precisar seguir

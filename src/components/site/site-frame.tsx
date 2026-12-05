@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowOut } from "@/components/site/marks";
+import { ArrowOut, Instagram } from "@/components/site/marks";
 
 const NAV = [
   { href: "/#home", label: "Início" },
@@ -26,9 +26,20 @@ export function SiteFrame({
 
   return (
     <div className="site">
-      <div className="announcement">
-        ✦ &nbsp; Um pouquinho de autocuidado nunca fez mal a ninguém &nbsp; ✦
-      </div>
+      <a
+        className="announcement"
+        href="https://www.instagram.com/gabibarrosnails/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram da Gabi, @gabibarrosnails"
+      >
+        Instagram da Gabi
+        <strong>
+          <Instagram />
+          gabibarrosnails
+        </strong>
+        <ArrowOut />
+      </a>
 
       <header className="header wrap">
         <a className="logo" href={booking ? "/" : "#home"} aria-label="Gabi Barros Nails — Início">

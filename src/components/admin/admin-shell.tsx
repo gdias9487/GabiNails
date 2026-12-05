@@ -11,7 +11,6 @@ import {
   Layers,
   Menu,
   Settings,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -25,7 +24,6 @@ const NAV = [
   { href: "/admin/servicos", label: "Serviços", icon: Layers },
   { href: "/admin/financeiro", label: "Financeiro", icon: BarChart3 },
   { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
-  { href: "/admin/adicionais", label: "Adicionais", icon: Sparkles },
   { href: "/admin/bloqueios", label: "Bloqueios", icon: Ban },
 ];
 

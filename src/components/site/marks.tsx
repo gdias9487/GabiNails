@@ -13,6 +13,16 @@ export function ArrowOut() {
   );
 }
 
+export function Instagram() {
+  return (
+    <svg className="mark-instagram" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="17.2" cy="6.8" r="1.05" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function Sparkle() {
   return (
     <svg className="mark-sparkle" viewBox="0 0 80 80" aria-hidden="true">
