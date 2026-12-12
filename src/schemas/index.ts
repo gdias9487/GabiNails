@@ -42,6 +42,7 @@ export const serviceFormSchema = z.object({
   name: z.string().min(2, "Nome obrigatório"),
   description: z.string().min(5, "Descrição obrigatória"),
   price: z.coerce.number().min(0, "Preço inválido"),
+  priceOnRequest: z.boolean(),
   durationMinutes: z.coerce.number().min(15, "Duração mínima de 15 min"),
   active: z.boolean(),
 });

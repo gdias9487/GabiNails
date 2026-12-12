@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { dataStore } from "@/lib/repositories/data-store";
 import {
+  formatAppointmentAmount,
   formatCurrency,
   formatDateShort,
   formatTime,
@@ -104,7 +105,7 @@ export function AppointmentDetailDialog({
               ) : null}
               <Row
                 label="Valor"
-                value={`${formatCurrency(appointment.totalPrice)} · sinal ${formatCurrency(appointment.depositAmount)}`}
+                value={`${formatAppointmentAmount(appointment.totalPrice, service?.priceOnRequest)} · sinal ${formatCurrency(appointment.depositAmount)}`}
               />
               {appointment.notes ? <Row label="Obs." value={appointment.notes} /> : null}
             </dl>

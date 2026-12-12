@@ -31,6 +31,8 @@ function whatsappMessage(draft: PixDraft) {
     `Oi, Gabi! Aqui é ${draft.name}. Meu horário é ${whenLabel(draft.date)} às ${draft.time}.`,
     `WhatsApp: ${draft.phone}`,
     draft.email ? `E-mail: ${draft.email}` : "",
+    draft.levelLabel ? (draft.service && draft.service !== "art" ? `Nail art junto: ${draft.levelLabel}` : draft.levelLabel) : "",
+    draft.quote ? "O valor do serviço fica a combinar." : "",
     "Paguei o sinal. Vou enviar o comprovante nesta conversa.",
   ]
     .filter(Boolean)
@@ -177,7 +179,7 @@ export function PagamentoClient() {
             ) : null}
             {draft.levelLabel ? (
               <div className="pay-row">
-                <dt>Nível</dt>
+                <dt>{draft.service && draft.service !== "art" ? "Nail art" : "Nível"}</dt>
                 <dd>{draft.levelLabel}</dd>
               </div>
             ) : null}
@@ -199,7 +201,7 @@ export function PagamentoClient() {
             </div>
             <div className="pay-row">
               <dt>Total</dt>
-              <dd>{money(draft.total)}</dd>
+              <dd>{draft.quote ? "A combinar" : money(draft.total)}</dd>
             </div>
             <div className="pay-row">
               <dt>Sinal</dt>
@@ -207,7 +209,7 @@ export function PagamentoClient() {
             </div>
             <div className="pay-row">
               <dt>No dia</dt>
-              <dd>{money(Math.max(0, draft.total - draft.deposit))}</dd>
+              <dd>{draft.quote ? "A combinar" : money(Math.max(0, draft.total - draft.deposit))}</dd>
             </div>
           </dl>
 
@@ -218,8 +220,10 @@ export function PagamentoClient() {
                 <p className="booking-total">{money(draft.deposit)}</p>
                 <p className="pay-note">
                   Envia o comprovante no WhatsApp da Gabi, com o seu nome. Ela confirma o horário
-                  depois de receber. O restante, {money(Math.max(0, draft.total - draft.deposit))}, fica
-                  para o dia.
+                  depois de receber.{" "}
+                  {draft.quote
+                    ? "O valor do serviço fica a combinar com a Gabi."
+                    : `O restante, ${money(Math.max(0, draft.total - draft.deposit))}, fica para o dia.`}
                 </p>
                 <div className="pay-actions">
                   <a

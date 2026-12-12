@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { PaymentIcon } from "@/components/payment-icon";
 import { StatusBadge } from "@/components/status-badge";
-import { formatCurrency, formatDateTime } from "@/lib/formatters";
+import { formatAppointmentAmount, formatCurrency, formatDateTime } from "@/lib/formatters";
 import { formatPhoneBR } from "@/lib/utils";
 import { EmptyState } from "@/components/ui-states";
 import type { Appointment, Customer } from "@/types";
@@ -152,7 +152,7 @@ export default function ClientesPage() {
                           <tr key={apt.id}>
                             <td className="font-medium">{service?.name ?? "—"}</td>
                             <td className="whitespace-nowrap">{formatDateTime(apt.startAt)}</td>
-                            <td className="whitespace-nowrap">{formatCurrency(apt.totalPrice)}</td>
+                            <td className="whitespace-nowrap">{formatAppointmentAmount(apt.totalPrice, service?.priceOnRequest)}</td>
                             <td>
                               <StatusBadge status={apt.status} />
                             </td>

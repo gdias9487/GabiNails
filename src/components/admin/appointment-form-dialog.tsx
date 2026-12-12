@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addMinutes, format, parseISO } from "date-fns";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,6 +24,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { dataStore } from "@/lib/repositories/data-store";
 import { getAvailableSlots, hasConflict, buildBusyIntervals } from "@/lib/availability";
+import { ART_LEVELS, serviceTakesArt } from "@/lib/booking-calendar";
 import { calculateDeposit, onlyDigits } from "@/lib/utils";
 import {
   adminAppointmentSchema,
@@ -65,6 +66,7 @@ export function AppointmentFormDialog({
     },
   });
 
+  const [artLevel, setArtLevel] = useState("");
   const serviceId = form.watch("serviceId");
   const optionIds = form.watch("optionIds") || [];
   const date = form.watch("date");
@@ -97,7 +99,16 @@ export function AppointmentFormDialog({
         durationMinutes: duration,
         totalPrice: appointment.totalPrice,
         status: appointment.status,
-        notes: appointment.notes ?? "",
+        notes: (() => {
+          const raw = appointment.notes ?? "";
+          const current = data.services.find((item) => item.id === appointment.serviceId);
+          if (!current || !serviceTakesArt(current.name)) return raw;
+          return raw
+            .split("\n")
+            .filter((line) => !line.startsWith("Nail art junto:"))
+            .join("\n")
+            .trim();
+        })(),
       });
     } else {
       form.reset({
@@ -115,20 +126,29 @@ export function AppointmentFormDialog({
         notes: "",
       });
     }
+    const savedArt = ART_LEVELS.find((level) => (appointment?.notes ?? "").includes(`Nail art junto: ${level.title}`));
+    setArtLevel(savedArt?.id ?? "");
   }, [open, appointment]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chosenArt = ART_LEVELS.find((level) => level.id === artLevel);
+  const takesArt = Boolean(service && serviceTakesArt(service.name));
 
   // Auto price/duration when service/options change (only for new or when service changes)
   useEffect(() => {
     if (!service || appointment) return;
     const opts = data.options.filter((o) => optionIds.includes(o.id));
+    const art = takesArt ? ART_LEVELS.find((level) => level.id === artLevel) : undefined;
     const duration =
       service.durationMinutes +
-      opts.reduce((s, o) => s + o.durationAdjustmentMinutes, 0);
+      opts.reduce((s, o) => s + o.durationAdjustmentMinutes, 0) +
+      (art?.minutes ?? 0);
     const price =
-      service.price + opts.reduce((s, o) => s + o.priceAdjustment, 0);
+      service.price +
+      opts.reduce((s, o) => s + o.priceAdjustment, 0) +
+      (service.priceOnRequest ? 0 : (art?.price ?? 0));
     form.setValue("durationMinutes", duration);
-    form.setValue("totalPrice", price);
-  }, [serviceId, optionIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+    form.setValue("totalPrice", service.priceOnRequest ? 0 : price);
+  }, [serviceId, optionIds.join(","), artLevel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const conflict = useMemo(() => {
     if (!date || !startTime || !durationMinutes) return false;
@@ -185,10 +205,17 @@ export function AppointmentFormDialog({
         email: values.customerEmail || undefined,
       });
 
-      const depositAmount = calculateDeposit(
-        Number(values.totalPrice),
-        data.settings.depositAmount
-      );
+      const agreed = Number(values.totalPrice);
+      const quoteOpen = Boolean(service?.priceOnRequest) && (!Number.isFinite(agreed) || agreed <= 0);
+      const depositAmount = quoteOpen
+        ? data.settings.depositAmount
+        : calculateDeposit(agreed, data.settings.depositAmount);
+      const notesBody = (values.notes ?? "")
+        .split("\n")
+        .filter((line) => !line.startsWith("Nail art junto:"))
+        .join("\n")
+        .trim();
+      const notes = [takesArt && chosenArt ? `Nail art junto: ${chosenArt.title}` : "", notesBody].filter(Boolean).join("\n");
 
       if (appointment) {
         await dataStore.patchAppointment(
@@ -202,7 +229,7 @@ export function AppointmentFormDialog({
             status: values.status as AppointmentStatus,
             totalPrice: Number(values.totalPrice),
             depositAmount,
-            notes: values.notes,
+            notes,
           },
           "Agendamento editado"
         );
@@ -216,7 +243,7 @@ export function AppointmentFormDialog({
           status: values.status as AppointmentStatus,
           totalPrice: Number(values.totalPrice),
           depositAmount,
-          notes: values.notes,
+          notes,
           historyAction: "Criado pelo painel",
         });
       }
@@ -305,6 +332,25 @@ export function AppointmentFormDialog({
             />
           </div>
 
+          {takesArt ? (
+            <div className="space-y-2">
+              <Label>Nail art junto</Label>
+              <Select value={artLevel || "none"} onValueChange={(value) => setArtLevel(value === "none" ? "" : value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Sem nail art" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem nail art</SelectItem>
+                  {ART_LEVELS.map((level) => (
+                    <SelectItem key={level.id} value={level.id}>
+                      {level.title} · + R$ {level.price}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
           {availableOptions.length > 0 && (
             <div className="space-y-2">
               <Label>Adicionais</Label>
@@ -346,7 +392,18 @@ export function AppointmentFormDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="totalPrice">Valor (R$)</Label>
-              <Input id="totalPrice" type="number" step="0.01" {...form.register("totalPrice")} />
+              <Input
+                id="totalPrice"
+                type="number"
+                step="0.01"
+                placeholder={service?.priceOnRequest ? "A combinar" : undefined}
+                {...form.register("totalPrice")}
+              />
+              {service?.priceOnRequest ? (
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  Este serviço é a combinar. Preencha quando fecharem o valor. Enquanto estiver vazio, o horário fica reservado com o sinal.
+                </p>
+              ) : null}
             </div>
           </div>
 

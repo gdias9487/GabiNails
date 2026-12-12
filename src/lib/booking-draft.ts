@@ -12,6 +12,7 @@ export type PixDraft = {
   lines: string[];
   total: number;
   deposit: number;
+  quote?: boolean;
   date: string;
   time: string;
   name: string;

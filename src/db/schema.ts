@@ -27,6 +27,7 @@ export const services = pgTable("services", {
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   price: integer("price").notNull(),
+  priceOnRequest: boolean("price_on_request").notNull().default(false),
   durationMinutes: integer("duration_minutes").notNull(),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

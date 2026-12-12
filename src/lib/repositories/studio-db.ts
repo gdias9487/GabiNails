@@ -141,6 +141,7 @@ export async function persistService(service: Service) {
       name: service.name,
       description: service.description,
       price: money(service.price),
+      priceOnRequest: Boolean(service.priceOnRequest),
       durationMinutes: service.durationMinutes,
       active: service.active,
     })
@@ -150,6 +151,7 @@ export async function persistService(service: Service) {
         name: service.name,
         description: service.description,
         price: money(service.price),
+        priceOnRequest: Boolean(service.priceOnRequest),
         durationMinutes: service.durationMinutes,
         active: service.active,
         updatedAt: new Date(),
@@ -222,14 +224,15 @@ async function paidDepositEvent(appointment: Appointment) {
   const [service] = await db.select().from(services).where(eq(services.id, appointment.serviceId)).limit(1);
   const deposit = money(appointment.depositAmount);
   const total = money(appointment.totalPrice);
+  const quote = Boolean(service?.priceOnRequest) && total <= 0;
   const serviceName = service?.name ?? "Atendimento";
   return {
     summary: `${customer?.name ?? "Cliente"} · ${serviceName}`,
     description: [
       `Sinal confirmado: R$ ${deposit}`,
       `Serviço: ${serviceName}`,
-      `Total do serviço: R$ ${total}`,
-      `Restante no dia: R$ ${Math.max(0, total - deposit)}`,
+      quote ? "Total do serviço: a combinar" : `Total do serviço: R$ ${total}`,
+      quote ? "Restante no dia: a combinar" : `Restante no dia: R$ ${Math.max(0, total - deposit)}`,
       customer?.phone ? `WhatsApp: ${customer.phone}` : "",
       customer?.email ? `E-mail: ${customer.email}` : "",
       appointment.notes ? `Observação: ${appointment.notes}` : "",
@@ -472,6 +475,7 @@ function toService(row: typeof services.$inferSelect): Service {
     name: row.name,
     description: row.description,
     price: row.price,
+    priceOnRequest: row.priceOnRequest,
     durationMinutes: row.durationMinutes,
     active: row.active,
   };

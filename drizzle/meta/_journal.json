@@ -43,6 +43,13 @@
       "when": 1796425299236,
       "tag": "0005_add_block_all_day_and_open_recurrence",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797109382583,
+      "tag": "0006_add_service_price_on_request",
+      "breakpoints": true
     }
   ]
 }

@@ -56,6 +56,7 @@ export default function ConfirmacaoClient() {
     [apt, data.services]
   );
 
+  const quote = Boolean(service?.priceOnRequest && apt && apt.totalPrice <= 0);
   const remaining = apt ? Math.max(0, apt.totalPrice - apt.depositAmount) : 0;
 
   const downloadIcs = () => {
@@ -137,7 +138,7 @@ export default function ConfirmacaoClient() {
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-[var(--color-muted-foreground)]">Restante</dt>
-            <dd className="font-medium">{formatCurrency(remaining)}</dd>
+            <dd className="font-medium">{quote ? "A combinar" : formatCurrency(remaining)}</dd>
           </div>
         </dl>
 

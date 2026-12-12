@@ -11,6 +11,8 @@ export interface Service {
   name: string;
   description: string;
   price: number;
+  /** Sem valor fixo: a Gabi combina o preço na hora do agendamento. */
+  priceOnRequest?: boolean;
   durationMinutes: number;
   active: boolean;
 }

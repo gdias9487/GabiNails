@@ -38,6 +38,7 @@ export default function ServicosPage() {
       name: "",
       description: "",
       price: 0,
+      priceOnRequest: false,
       durationMinutes: 60,
       active: true,
     },
@@ -55,6 +56,7 @@ export default function ServicosPage() {
     },
   });
   const serviceIds = optionForm.watch("serviceIds") || [];
+  const priceOnRequest = form.watch("priceOnRequest");
 
   const openNew = () => {
     setEditing(null);
@@ -62,6 +64,7 @@ export default function ServicosPage() {
       name: "",
       description: "",
       price: 0,
+      priceOnRequest: false,
       durationMinutes: 60,
       active: true,
     });
@@ -74,6 +77,7 @@ export default function ServicosPage() {
       name: service.name,
       description: service.description,
       price: service.price,
+      priceOnRequest: Boolean(service.priceOnRequest),
       durationMinutes: service.durationMinutes,
       active: service.active,
     });
@@ -173,7 +177,7 @@ export default function ServicosPage() {
                   )}
                 </p>
                 <p className="text-sm text-[var(--color-muted-foreground)]">
-                  {formatCurrency(s.price)} · {formatDuration(s.durationMinutes)}
+                  {s.priceOnRequest ? "A combinar" : formatCurrency(s.price)} · {formatDuration(s.durationMinutes)}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -215,10 +219,18 @@ export default function ServicosPage() {
               <Label htmlFor="description">Descrição</Label>
               <Textarea id="description" {...form.register("description")} />
             </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="priceOnRequest"
+                checked={priceOnRequest}
+                onCheckedChange={(value) => form.setValue("priceOnRequest", value)}
+              />
+              <Label htmlFor="priceOnRequest">Preço a combinar</Label>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="price">Preço</Label>
-                <Input id="price" type="number" step="0.01" {...form.register("price")} />
+                <Input id="price" type="number" step="0.01" disabled={priceOnRequest} {...form.register("price")} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="durationMinutes">Duração (min)</Label>

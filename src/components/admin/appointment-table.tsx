@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatCurrency, formatTime } from "@/lib/formatters";
+import { formatAppointmentAmount, formatTime } from "@/lib/formatters";
 import type { AppData, Appointment, AppointmentStatus } from "@/types";
 
 const PILL: Record<AppointmentStatus, { label: string; className: string; Icon: LucideIcon }> = {
@@ -69,7 +69,7 @@ export function AppointmentTable({
                   {customer?.name ?? "Cliente"}
                 </td>
                 <td className="px-2 py-4">{service?.name ?? "—"}</td>
-                <td className="whitespace-nowrap px-2 py-4">{formatCurrency(apt.totalPrice)}</td>
+                <td className="whitespace-nowrap px-2 py-4">{formatAppointmentAmount(apt.totalPrice, service?.priceOnRequest)}</td>
                 <td className="px-2 py-4">
                   <AppointmentStatusPill status={apt.status} />
                 </td>

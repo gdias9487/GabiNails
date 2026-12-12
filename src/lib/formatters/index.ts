@@ -10,6 +10,11 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
+export function formatAppointmentAmount(totalPrice: number, priceOnRequest?: boolean): string {
+  if (priceOnRequest && totalPrice <= 0) return "A combinar";
+  return formatCurrency(totalPrice);
+}
+
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);

@@ -25,13 +25,13 @@ export function usePricing(
     const durationMinutes =
       (service?.durationMinutes ?? 0) +
       options.reduce((sum, o) => sum + o.durationAdjustmentMinutes, 0);
-    const totalPrice =
-      (service?.price ?? 0) +
-      options.reduce((sum, o) => sum + o.priceAdjustment, 0);
-    const depositAmount = calculateDeposit(
-      totalPrice,
-      data.settings.depositAmount
-    );
+    const quoted = Boolean(service?.priceOnRequest);
+    const totalPrice = quoted
+      ? 0
+      : (service?.price ?? 0) + options.reduce((sum, o) => sum + o.priceAdjustment, 0);
+    const depositAmount = quoted
+      ? data.settings.depositAmount
+      : calculateDeposit(totalPrice, data.settings.depositAmount);
     const remainingAmount = calculateRemaining(
       totalPrice,
       data.settings.depositAmount

@@ -24,4 +24,12 @@ describe("depositCalendarEvent", () => {
     expect(event.description).toContain("Sinal confirmado: R$ 40");
     expect(event.description).toContain("Restante no dia: R$ 40");
   });
+
+  it("soma o tempo da nail art quando ela vai junto com o alongamento", () => {
+    expect(bookingDurationMinutes("aplicacao", true)).toBe(270);
+    expect(bookingDurationMinutes("manutencao-gel", true)).toBe(240);
+    expect(bookingDurationMinutes("aplicacao")).toBe(150);
+    expect(bookingDurationMinutes("banho", true)).toBe(90);
+    expect(bookingDurationMinutes("art", true)).toBe(120);
+  });
 });
