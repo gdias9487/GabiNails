@@ -7,9 +7,8 @@ import {
   addMinutesRecife,
   bookingDurationMinutes,
   isPublicSlot,
+  PUBLIC_SERVICE_TITLES,
   recifeDateTime,
-  ART_LEVEL_LABELS,
-  SERVICES_WITH_ART,
 } from "@/lib/booking-calendar";
 import { findServiceByName } from "@/lib/service-price";
 import { calculateDeposit, generateAppointmentCode, generateId, onlyDigits } from "@/lib/utils";
@@ -18,6 +17,7 @@ const SERVICE_IDS = new Set(["aplicacao", "banho", "esmaltacao", "manutencao-gel
 
 type ConfirmDepositInput = {
   service: string | null;
+  services?: string[];
   serviceLabel: string;
   levelLabel: string;
   lines: string[];
@@ -62,9 +62,10 @@ function readInput(input: ConfirmDepositInput) {
   const email = input.email?.trim() ?? "";
   const note = input.note?.trim() ?? "";
   const serviceLabel = input.serviceLabel?.trim() ?? "";
-  const levelLabel = input.levelLabel?.trim() ?? "";
   const lines = Array.isArray(input.lines) ? input.lines.filter((line) => typeof line === "string").map((line) => line.trim()).filter(Boolean).slice(0, 6) : [];
-  const service = input.service || null;
+  const listed = Array.isArray(input.services) ? input.services.filter((id) => typeof id === "string" && id) : [];
+  const services = (listed.length > 0 ? listed : input.service ? [input.service] : []).slice(0, 6);
+  const service = services[0] ?? null;
   if (name.length < 2 || name.length > 80) return fail("Diz o nome completo pra reservar.");
   if (phone.length < 10 || phone.length > 13) return fail("O WhatsApp precisa ter DDD e número.");
   if (email && (email.length > 120 || !email.includes("@"))) return fail("O e-mail não parece válido.");
@@ -72,12 +73,8 @@ function readInput(input: ConfirmDepositInput) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? "") || !isPublicSlot(input.time ?? "")) {
     return fail("Escolhe um dia e um horário da agenda.");
   }
-  if (service && !SERVICE_IDS.has(service)) return fail("Esse serviço não está disponível.");
-  if (levelLabel && !ART_LEVEL_LABELS.has(levelLabel)) return fail("Escolhe o nível da nail art.");
-  if (levelLabel && service !== "art" && !(service && SERVICES_WITH_ART.has(service))) {
-    return fail("A nail art junto vale para o alongamento.");
-  }
-  if (!service && lines.length === 0) return fail("Escolhe um serviço ou um extra pra continuar.");
+  if (services.some((id) => !SERVICE_IDS.has(id))) return fail("Esse serviço não está disponível.");
+  if (services.length === 0 && lines.length === 0) return fail("Escolhe um serviço ou um extra pra continuar.");
   if (!Number.isFinite(input.total) || input.total < 0 || input.total > 5000) return fail("O valor do serviço não confere.");
   if (!/^GABI[A-F0-9]{8,32}$/.test(input.txid ?? "")) return fail("O pagamento não foi identificado.");
   const now = recifeNow();
@@ -86,7 +83,7 @@ function readInput(input: ConfirmDepositInput) {
   }
   return {
     ok: true as const,
-    value: { name, phone, email, note, serviceLabel, levelLabel, lines, service, date: input.date, time: input.time, total: Math.round(input.total), txid: input.txid },
+    value: { name, phone, email, note, serviceLabel, lines, service, services, date: input.date, time: input.time, total: Math.round(input.total), txid: input.txid },
   };
 }
 
@@ -105,14 +102,13 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
 
   const [settings] = await db.select({ depositAmount: studioSettings.depositAmount }).from(studioSettings).limit(1);
   const catalog = await db.select().from(services);
-  const withArt = Boolean(draft.levelLabel) && draft.service !== "art";
-  const quoted =
-    (findServiceByName(catalog, draft.serviceLabel)?.priceOnRequest ?? false) ||
-    (Boolean(draft.levelLabel) && (findServiceByName(catalog, "Nail art à mão livre")?.priceOnRequest ?? false));
+  const names = draft.services.map((id) => PUBLIC_SERVICE_TITLES[id]).filter(Boolean);
+  const quoted = names.some((name) => findServiceByName(catalog, name)?.priceOnRequest ?? false);
   const deposit = quoted ? (settings?.depositAmount ?? 40) : calculateDeposit(draft.total, settings?.depositAmount ?? 40);
   const totalPrice = quoted ? 0 : draft.total;
+  const minutes = bookingDurationMinutes(draft.services);
   const startAt = recifeDateTime(draft.date, draft.time);
-  const endAt = addMinutesRecife(startAt, bookingDurationMinutes(draft.service, withArt));
+  const endAt = addMinutesRecife(startAt, minutes);
 
   try {
     const [customer] = await db.select().from(customers).where(eq(customers.phone, draft.phone)).limit(1);
@@ -131,7 +127,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
         .where(eq(customers.id, customer.id));
     }
 
-    const serviceName = draft.serviceLabel || draft.lines[0]?.split(":")[0] || "Atendimento";
+    const serviceName = names[0] || draft.lines[0]?.split(":")[0] || "Atendimento";
     const service = findServiceByName(catalog, serviceName);
     const serviceId = service?.id ?? generateId("svc");
     if (!service) {
@@ -140,7 +136,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
         name: serviceName.slice(0, 80),
         description: "",
         price: draft.total,
-        durationMinutes: bookingDurationMinutes(draft.service, withArt),
+        durationMinutes: minutes,
         active: true,
       });
     }
@@ -158,7 +154,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       totalPrice,
       depositAmount: deposit,
       notes: [
-        draft.levelLabel ? (withArt ? `Nail art junto: ${draft.levelLabel}` : draft.levelLabel) : "",
+        names.length > 1 ? `Serviços: ${names.join(", ")}` : "",
         ...draft.lines,
         quoted ? "Valor a combinar." : "",
         draft.note,

@@ -6,8 +6,7 @@ import { ArrowOut } from "@/components/site/marks";
 import { PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
 import { createTxid } from "@/lib/pix-mock";
 import { useAppData } from "@/hooks/use-app-data";
-import { ART_LEVELS, SERVICES_WITH_ART } from "@/lib/booking-calendar";
-import { isQuotedServiceName } from "@/lib/service-price";
+import { findServiceByName, isQuotedServiceName } from "@/lib/service-price";
 import { calculateDeposit, calculateRemaining } from "@/lib/utils";
 
 const MONTHS = [
@@ -49,15 +48,12 @@ const SERVICES = [
       {
         id: "art",
         title: "Nail art à mão livre",
-        detail: "O valor sobe com o nível de detalhe.",
-        price: 0,
-        levels: true,
+        detail: "Do detalhe delicado à arte minuciosa.",
+        price: 90,
       },
     ],
   },
 ] as const;
-
-const LEVELS = ART_LEVELS;
 
 const EXTRAS = [
   { id: "remocao", title: "Remoção", detail: "Tirar o gel com cuidado.", price: 60 },
@@ -98,11 +94,9 @@ export function BookingForm() {
   const maxMonth = useMemo(() => new Date(today.getFullYear(), today.getMonth() + 6, 1), [today]);
   const requested = ALIASES[params.get("servico") ?? ""] ?? params.get("servico");
 
-  const [service, setService] = useState<string | null>(
-    requested && MAIN_IDS.includes(requested as (typeof MAIN_IDS)[number]) ? requested : null,
+  const [picked, setPicked] = useState<string[]>(
+    requested && MAIN_IDS.includes(requested as (typeof MAIN_IDS)[number]) ? [requested] : [],
   );
-  const [level, setLevel] = useState<string | null>(null);
-  const [wantArt, setWantArt] = useState(false);
   const [extras, setExtras] = useState<Record<ExtraId, { on: boolean; qty: number }>>(() => {
     const initial = Object.fromEntries(EXTRAS.map((item) => [item.id, { on: false, qty: 1 }])) as Record<
       ExtraId,
@@ -116,17 +110,17 @@ export function BookingForm() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [result, setResult] = useState("");
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsChecked, setTermsChecked] = useState(false);
 
   useEffect(() => {
     const draft = readPixDraft();
     if (!draft) return;
-    if (draft.service && MAIN_IDS.includes(draft.service as (typeof MAIN_IDS)[number])) {
-      setService(draft.service);
-    }
-    setLevel(draft.level);
-    setWantArt(Boolean(draft.service && draft.service !== "art" && draft.level));
+    const saved = (draft.services?.length ? draft.services : draft.service ? [draft.service] : []).filter((id) =>
+      MAIN_IDS.includes(id as (typeof MAIN_IDS)[number]),
+    );
+    if (saved.length > 0) setPicked(saved);
     setExtras((current) => {
       const next = { ...current };
       for (const item of EXTRAS) {
@@ -140,6 +134,7 @@ export function BookingForm() {
       setDate(draft.date);
       setViewYear(year);
       setViewMonth(month - 1);
+      setStep(3);
     }
     setTime(draft.time);
     const form = document.getElementById("booking-form");
@@ -154,27 +149,30 @@ export function BookingForm() {
     setValue("note", draft.note);
   }, []);
 
-  const isArt = service === "art";
-  const canAddArt = Boolean(service && SERVICES_WITH_ART.has(service));
-  const selectedService = SERVICES.flatMap((group) => [...group.items]).find((item) => item.id === service);
-  const serviceQuote = selectedService ? isQuotedServiceName(studio.services, selectedService.title) : false;
-  const artQuote = isQuotedServiceName(studio.services, "Nail art à mão livre");
-  const addingArt = isArt || (canAddArt && wantArt);
-  const selectedLevel = LEVELS.find((item) => item.id === level);
+  const catalog = SERVICES.flatMap((group) => [...group.items]);
+  const chosenServices = picked
+    .map((id) => catalog.find((item) => item.id === id))
+    .filter((item): item is (typeof catalog)[number] => Boolean(item));
   const chosenExtras = EXTRAS.filter((item) => extras[item.id].on);
-  const quote = serviceQuote || (addingArt && artQuote);
+
+  function serviceAmount(item: (typeof catalog)[number]) {
+    if (isQuotedServiceName(studio.services, item.title)) return { quote: true, amount: 0 };
+    if (item.id === "art") {
+      const saved = findServiceByName(studio.services, item.title);
+      if (saved && saved.price > 0) return { quote: false, amount: saved.price };
+    }
+    return { quote: false, amount: item.price };
+  }
 
   const priced = (() => {
-    if (isArt && !selectedLevel && !artQuote) return null;
-    if (canAddArt && wantArt && !selectedLevel) return null;
-    if (!selectedService && chosenExtras.length === 0) return null;
-    const base = !selectedService || serviceQuote || isArt ? 0 : selectedService.price;
-    const artPrice = !addingArt || !selectedLevel || quote ? 0 : selectedLevel.price;
+    if (chosenServices.length === 0 && chosenExtras.length === 0) return null;
+    const quote = chosenServices.some((item) => serviceAmount(item).quote);
     const extraTotal = chosenExtras.reduce((sum, item) => {
       const qty = "per" in item && item.per ? clampQty(extras[item.id].qty) : 1;
       return sum + item.price * qty;
     }, 0);
-    return { total: base + artPrice + extraTotal, quote };
+    const serviceTotal = chosenServices.reduce((sum, item) => sum + serviceAmount(item).amount, 0);
+    return { total: quote ? 0 : serviceTotal + extraTotal, quote };
   })();
 
   const days = useMemo(() => {
@@ -192,6 +190,16 @@ export function BookingForm() {
     const next = new Date(viewYear, viewMonth + step, 1);
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
+  }
+
+  function addService(id: string) {
+    setPicked((current) => (current.includes(id) ? current : [...current, id]));
+    setResult("");
+  }
+
+  function removeService(id: string) {
+    setPicked((current) => current.filter((item) => item !== id));
+    setResult("");
   }
 
   function setExtra(id: ExtraId, patch: Partial<{ on: boolean; qty: number }>) {
@@ -228,35 +236,65 @@ export function BookingForm() {
     return hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes());
   }
 
+  function showStep(next: 1 | 2 | 3) {
+    setResult("");
+    setStep(next);
+    document.querySelector(".booking-intro")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function goToServices() {
+    const form = document.getElementById("booking-form");
+    if (form instanceof HTMLFormElement && !form.reportValidity()) return;
+    showStep(2);
+  }
+
+  function goToSchedule() {
+    if (!priced) {
+      setResult("Adiciona um serviço ou um extra pra continuar.");
+      document.querySelector("#services")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    showStep(3);
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (step === 1) {
+      goToServices();
+      return;
+    }
+    if (step === 2) {
+      goToSchedule();
+      return;
+    }
+    if (!priced) {
+      setResult("Adiciona um serviço ou um extra pra continuar.");
+      setStep(2);
+      return;
+    }
     if (!date) {
       setResult("Escolhe um dia no calendário pra continuar.");
       document.querySelector(".time-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (!event.currentTarget.reportValidity()) return;
-    if (!priced) {
-      setResult(
-        isArt || wantArt ? "Escolhe o nível da nail art pra continuar." : "Escolhe um serviço ou um extra pra continuar.",
-      );
-      document
-        .querySelector(isArt || wantArt ? "#art-levels" : ".service-picker")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!time) {
+      setResult("Escolhe um horário pra continuar.");
+      document.querySelector(".slots")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!event.currentTarget.reportValidity()) return;
     const data = new FormData(event.currentTarget);
-    const label = selectedService?.title ?? "";
-    const levelLabel = addingArt ? (selectedLevel?.title ?? "") : "";
+    const label = chosenServices.map((item) => item.title).join(" + ");
     const lines = chosenExtras.map((item) => extraLine(item.id));
     const note = String(data.get("note") || "").trim();
     const email = String(data.get("email") || "").trim();
     writePixDraft({
-      service,
-      level,
+      service: picked[0] ?? null,
+      services: picked,
+      level: null,
       extras,
       serviceLabel: label,
-      levelLabel,
+      levelLabel: "",
       lines,
       total: priced.quote ? 0 : priced.total,
       deposit: priced.quote ? depositSetting : calculateDeposit(priced.total, depositSetting),
@@ -274,8 +312,7 @@ export function BookingForm() {
     router.push("/agendar/pagamento");
   }
 
-  const sinal = priced ? (priced.quote ? depositSetting : calculateDeposit(priced.total, depositSetting)) : depositSetting;
-  const depositLabel = brl(sinal);
+  const depositLabel = brl(depositSetting);
 
   useEffect(() => {
     if (termsAccepted) return;
@@ -337,99 +374,69 @@ export function BookingForm() {
           <h1>
             Bora agendar o seu <em>set.</em>
           </h1>
-          <p>
-            Escolhe o serviço, o dia e o horário. O Pix reserva com o sinal. Depois do pagamento, envia
-            o comprovante no WhatsApp da Gabi. Ela confirma o agendamento manualmente. O restante é
-            pago no atendimento.
-          </p>
+          <ol className="booking-progress">
+            <li className={step === 1 ? "is-current" : "is-done"}>Dados</li>
+            <li className={step === 2 ? "is-current" : step > 2 ? "is-done" : ""}>Serviços</li>
+            <li className={step === 3 ? "is-current" : ""}>Horário</li>
+            <li>Pagamento</li>
+          </ol>
         </div>
 
-        <fieldset className="booking-step">
-          <legend>Escolha o serviço</legend>
-          <div className="service-picker">
+        <fieldset className="booking-step" hidden={step !== 1}>
+          <legend>Seus dados</legend>
+          <div className="detail-stack">
+            <label>
+              <span>Nome</span>
+              <input id="name" name="name" autoComplete="name" required={step === 1} placeholder="Seu nome completo" />
+            </label>
+            <label>
+              <span>E-mail</span>
+              <input id="email" name="email" type="email" autoComplete="email" placeholder="Opcional" />
+            </label>
+            <label>
+              <span>WhatsApp</span>
+              <input id="phone" name="phone" type="tel" autoComplete="tel" required={step === 1} placeholder="DDD + número" />
+            </label>
+          </div>
+          <div className="booking-submit">
+            <button className="btn" type="button" onClick={goToServices}>
+              Escolher serviços <ArrowOut />
+            </button>
+            <p id="booking-result" role="status" hidden={!result}>
+              {result}
+            </p>
+          </div>
+        </fieldset>
+
+        <fieldset className="booking-step" hidden={step !== 2}>
+          <legend>Adicione os serviços</legend>
+          <div className="extra-list" id="services">
             {SERVICES.map((group) => (
-              <div key={group.group} style={{ display: "contents" }}>
+              <div key={group.group} className="menu-group">
                 <p className="pick-group">{group.group}</p>
-                {group.items.map((item) => (
-                  <label className="pick-card" key={item.id}>
-                    <input
-                      type="radio"
-                      name="service"
-                      value={item.id}
-                      checked={service === item.id}
-                      onChange={() => {
-                        setService(item.id);
-                        if (item.id === "art") setWantArt(false);
-                        if (item.id !== "art" && !SERVICES_WITH_ART.has(item.id)) {
-                          setWantArt(false);
-                          setLevel(null);
-                        }
-                        setResult("");
-                      }}
-                    />
-                    <span className="pick-mark" aria-hidden="true" />
-                    <span className="pick-copy">
-                      <strong>{item.title}</strong>
-                      <small>{item.detail}</small>
-                    </span>
-                    <span className="pick-price">
-                      {isQuotedServiceName(studio.services, item.title)
-                        ? "A combinar"
-                        : "levels" in item && item.levels
-                          ? "níveis"
-                          : brl(item.price)}
-                    </span>
-                  </label>
-                ))}
+                {group.items.map((item) => {
+                  const added = picked.includes(item.id);
+                  const amount = serviceAmount(item);
+                  return (
+                    <label className="extra-check" key={item.id}>
+                      <input
+                        type="checkbox"
+                        name="service"
+                        value={item.id}
+                        checked={added}
+                        onChange={(event) => (event.target.checked ? addService(item.id) : removeService(item.id))}
+                      />
+                      <span className="pick-copy">
+                        <strong>{item.title}</strong>
+                        <small>{item.detail}</small>
+                      </span>
+                      <span className="pick-price">{amount.quote ? "A combinar" : brl(amount.amount)}</span>
+                    </label>
+                  );
+                })}
               </div>
             ))}
           </div>
-
-          {canAddArt ? (
-            <div className="extra-list">
-              <p className="pick-group">No mesmo horário</p>
-              <label className="extra-check">
-                <input
-                  type="checkbox"
-                  checked={wantArt}
-                  onChange={(event) => {
-                    const on = event.target.checked;
-                    setWantArt(on);
-                    if (!on) setLevel(null);
-                    setResult("");
-                  }}
-                />
-                <span className="pick-copy">
-                  <strong>Nail art junto</strong>
-                  <small>Desenho à mão livre no mesmo horário do alongamento.</small>
-                </span>
-              </label>
-            </div>
-          ) : null}
-
-          <fieldset className="art-levels" id="art-levels" hidden={!(isArt || (canAddArt && wantArt))}>
-            <legend>{isArt ? "Nível da nail art" : "Nível do desenho"}</legend>
-            <div className="service-picker">
-              {LEVELS.map((item) => (
-                <label className="pick-card" key={item.id}>
-                  <input
-                    type="radio"
-                    name="art-level"
-                    value={item.id}
-                    required={(isArt || wantArt) && !artQuote}
-                    checked={level === item.id}
-                    onChange={() => setLevel(item.id)}
-                  />
-                  <span className="pick-mark" aria-hidden="true" />
-                  <span className="pick-copy">
-                    <strong>{item.title}</strong>
-                    <small>{item.detail}</small>
-                  </span>
-                  <span className="pick-price">{artQuote ? "A combinar" : isArt ? brl(item.price) : `+ ${brl(item.price)}`}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
 
           <div className="extra-list">
             <p className="pick-group">Extras</p>
@@ -511,9 +518,28 @@ export function BookingForm() {
             )}
           </div>
 
+          <div className="note-box">
+            <p>Conta a cor, o formato ou a referência, se quiser.</p>
+            <label className="note-label" htmlFor="note">
+              Observação
+            </label>
+            <textarea id="note" name="note" placeholder="Opcional" />
+          </div>
+
+          <div className="booking-submit">
+            <button className="btn" type="button" onClick={goToSchedule}>
+              Escolher horário <ArrowOut />
+            </button>
+            <button className="text-link" type="button" onClick={() => showStep(1)}>
+              Voltar
+            </button>
+            <p role="status" hidden={!result}>
+              {result}
+            </p>
+          </div>
         </fieldset>
 
-        <fieldset className="booking-step">
+        <fieldset className="booking-step" hidden={step !== 3}>
           <legend>Escolha o horário</legend>
           <div className="time-panel">
             <div className="calendar">
@@ -571,7 +597,6 @@ export function BookingForm() {
                         type="radio"
                         name="time"
                         value={slot}
-                        required
                         disabled={disabled}
                         checked={time === slot}
                         onChange={() => setTime(slot)}
@@ -587,49 +612,27 @@ export function BookingForm() {
           <input id="date" name="date" type="hidden" value={date} readOnly />
         </fieldset>
 
-        <fieldset className="booking-step">
-          <legend>Seus dados</legend>
-          <div className="details-grid">
-            <div className="detail-stack">
-              <label>
-                <span>Nome</span>
-                <input id="name" name="name" autoComplete="name" required placeholder="Seu nome completo" />
-              </label>
-              <label>
-                <span>E-mail</span>
-                <input id="email" name="email" type="email" autoComplete="email" placeholder="Opcional" />
-              </label>
-              <label>
-                <span>WhatsApp</span>
-                <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder="DDD + número" />
-              </label>
-            </div>
-            <div className="note-box">
-              <p>Conta a cor, o formato ou a referência, se quiser.</p>
-              <label className="note-label" htmlFor="note">
-                Observação
-              </label>
-              <textarea id="note" name="note" placeholder="Opcional" />
-            </div>
-          </div>
-        </fieldset>
-
-        <div className="booking-submit">
-          <p className="booking-total" hidden={!priced}>
-            {priced ? `Sinal ${brl(sinal)}` : ""}
-          </p>
-          <p className="booking-disclaimer">
-            {priced?.quote
-              ? `O valor fica a combinar com a Gabi na hora do agendamento. O Pix reserva com o sinal de ${brl(depositSetting)}.`
-              : priced
-                ? `O serviço fica ${brl(priced.total)}, uma estimativa. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia. O valor real é definido no atendimento.`
-                : "Os valores do site são uma estimativa. O valor real é definido no atendimento. O Pix da próxima tela é só o sinal, no valor que a Gabi definiu."}{" "}
-            A tela é uma simulação. Nenhum valor sai da conta.
-          </p>
+        <div className="booking-submit" hidden={step !== 3}>
+          {priced ? (
+            <p className="booking-disclaimer">
+              {priced.quote
+                ? `O valor fica a combinar com a Gabi na hora do agendamento. O Pix reserva com o sinal de ${brl(depositSetting)}.`
+                : `${chosenServices.length > 1 ? "Os serviços ficam" : "O serviço fica"} ${brl(priced.total)}, uma estimativa. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia. O valor real é definido no atendimento.`}
+            </p>
+          ) : null}
           <button className="btn" type="submit">
             Ir para o pagamento <ArrowOut />
           </button>
-          <p id="booking-result" role="status" hidden={!result}>
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => {
+              showStep(2);
+            }}
+          >
+            Voltar
+          </button>
+          <p role="status" hidden={!result}>
             {result}
           </p>
         </div>

@@ -25,11 +25,11 @@ describe("depositCalendarEvent", () => {
     expect(event.description).toContain("Restante no dia: R$ 40");
   });
 
-  it("soma o tempo da nail art quando ela vai junto com o alongamento", () => {
-    expect(bookingDurationMinutes("aplicacao", true)).toBe(270);
-    expect(bookingDurationMinutes("manutencao-gel", true)).toBe(240);
+  it("soma o tempo de cada serviço escolhido", () => {
+    expect(bookingDurationMinutes(["aplicacao", "art"])).toBe(270);
+    expect(bookingDurationMinutes(["manutencao-gel", "art"])).toBe(240);
     expect(bookingDurationMinutes("aplicacao")).toBe(150);
-    expect(bookingDurationMinutes("banho", true)).toBe(90);
-    expect(bookingDurationMinutes("art", true)).toBe(120);
+    expect(bookingDurationMinutes("banho")).toBe(90);
+    expect(bookingDurationMinutes("art")).toBe(120);
   });
 });

@@ -1,5 +1,3 @@
-import { serviceNameKey } from "@/lib/service-price";
-
 const DURATION_MINUTES: Record<string, number> = {
   aplicacao: 150,
   banho: 90,
@@ -9,29 +7,21 @@ const DURATION_MINUTES: Record<string, number> = {
   art: 120,
 };
 
-export const SERVICES_WITH_ART = new Set(["aplicacao", "manutencao-gel"]);
-
-export const ART_LEVELS = [
-  { id: "delicada", title: "Nível 1 · delicada", detail: "Um detalhe ou um desenho simples.", price: 150, minutes: 120 },
-  { id: "elaborada", title: "Nível 2 · elaborada", detail: "Mais camadas, desenho e acabamento.", price: 220, minutes: 120 },
-  { id: "detalhada", title: "Nível 3 · detalhada", detail: "Arte minuciosa, pedrarias, pingentes ou adereços.", price: 300, minutes: 120 },
-] as const;
-
-export const ART_LEVEL_LABELS = new Set<string>(ART_LEVELS.map((level) => level.title));
-
-export function serviceTakesArt(name: string) {
-  const key = serviceNameKey(name);
-  return key.includes("aplicacao") || key.includes("alongamento");
-}
+export const PUBLIC_SERVICE_TITLES: Record<string, string> = {
+  aplicacao: "Aplicação em gel",
+  banho: "Banho de gel",
+  esmaltacao: "Esmaltação em gel",
+  "manutencao-gel": "Manutenção gel",
+  "manutencao-banho": "Manutenção banho",
+  art: "Nail art à mão livre",
+};
 
 export const PUBLIC_SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"] as const;
 
-export function bookingDurationMinutes(serviceId: string | null | undefined, withArt = false) {
-  const base = serviceId ? (DURATION_MINUTES[serviceId] ?? 90) : 90;
-  if (withArt && serviceId && serviceId !== "art" && SERVICES_WITH_ART.has(serviceId)) {
-    return base + DURATION_MINUTES.art;
-  }
-  return base;
+export function bookingDurationMinutes(serviceId: string | string[] | null | undefined) {
+  const ids = (Array.isArray(serviceId) ? serviceId : serviceId ? [serviceId] : []).filter(Boolean);
+  if (ids.length === 0) return 90;
+  return ids.reduce((sum, id) => sum + (DURATION_MINUTES[id] ?? 90), 0);
 }
 
 export function isPublicSlot(time: string) {

@@ -31,7 +31,7 @@ function whatsappMessage(draft: PixDraft) {
     `Oi, Gabi! Aqui é ${draft.name}. Meu horário é ${whenLabel(draft.date)} às ${draft.time}.`,
     `WhatsApp: ${draft.phone}`,
     draft.email ? `E-mail: ${draft.email}` : "",
-    draft.levelLabel ? (draft.service && draft.service !== "art" ? `Nail art junto: ${draft.levelLabel}` : draft.levelLabel) : "",
+    draft.serviceLabel ? `Serviço: ${draft.serviceLabel}` : "",
     draft.quote ? "O valor do serviço fica a combinar." : "",
     "Paguei o sinal. Vou enviar o comprovante nesta conversa.",
   ]
@@ -74,8 +74,9 @@ export function PagamentoClient() {
     setError("");
     const result = await confirmDepositPayment({
       service: draft.service,
+      services: draft.services?.length ? draft.services : draft.service ? [draft.service] : [],
       serviceLabel: draft.serviceLabel,
-      levelLabel: draft.levelLabel,
+      levelLabel: "",
       lines: draft.lines,
       total: draft.total,
       date: draft.date,
@@ -175,12 +176,6 @@ export function PagamentoClient() {
               <div className="pay-row">
                 <dt>Serviço</dt>
                 <dd>{draft.serviceLabel}</dd>
-              </div>
-            ) : null}
-            {draft.levelLabel ? (
-              <div className="pay-row">
-                <dt>{draft.service && draft.service !== "art" ? "Nail art" : "Nível"}</dt>
-                <dd>{draft.levelLabel}</dd>
               </div>
             ) : null}
             {draft.lines.map((line) => (

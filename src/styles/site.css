@@ -788,6 +788,37 @@ html {
   max-width: 46ch;
   margin-top: 14px;
 }
+.site .booking-progress {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.site .booking-progress li {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid #6b4e3a40;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brown);
+  text-align: center;
+}
+.site .booking-progress .is-current {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+  color: var(--cream);
+}
+.site .booking-progress .is-done {
+  border-color: var(--burgundy);
+  color: var(--burgundy);
+}
+.site .booking-step[hidden],
+.site .booking-submit[hidden] {
+  display: none;
+}
 .site .booking-step {
   border: 0;
   margin: 0;
@@ -829,6 +860,16 @@ html {
   color: var(--brown);
 }
 .site .pick-group:first-child {
+  margin-top: 0;
+}
+.site .menu-group {
+  display: grid;
+  gap: 8px;
+}
+.site #services {
+  margin-top: 0;
+}
+.site #services .pick-group:first-child {
   margin-top: 0;
 }
 .site .pick-price {
@@ -1201,6 +1242,7 @@ html {
   width: 100%;
 }
 .site .note-box {
+  margin-top: 22px;
   border: 1px solid #6b4e3a40;
   background: #f8e5d7;
   padding: 14px 16px;

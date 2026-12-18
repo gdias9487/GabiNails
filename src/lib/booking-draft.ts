@@ -5,6 +5,7 @@ export type PixDraftExtra = { on: boolean; qty: number };
 
 export type PixDraft = {
   service: string | null;
+  services?: string[];
   level: string | null;
   extras: Record<string, PixDraftExtra>;
   serviceLabel: string;
