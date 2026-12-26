@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { dataStore } from "@/lib/repositories/data-store";
 import {
+  appointmentServiceNames,
   formatAppointmentAmount,
   formatCurrency,
   formatDateShort,
@@ -61,18 +62,6 @@ export function AppointmentDetailDialog({
     toast.success(`Aviso simulado: ${type}`);
   };
 
-  const setStatus = (status: Appointment["status"], detail: string) => {
-    void dataStore.updateAppointmentStatus(appointment.id, status, detail).then(
-      () => toast.success("Status atualizado"),
-      (error: unknown) =>
-        toast.error(
-          error instanceof Error && error.message.startsWith("Google Agenda")
-            ? error.message
-            : "Não consegui atualizar o status.",
-        ),
-    );
-  };
-
   const firstName = customer?.name?.split(" ")[0] ?? "";
   const waMsg = `Oi, ${firstName}! Sobre o horário ${formatDateShort(appointment.startAt)} às ${formatTime(appointment.startAt)}.`;
 
@@ -99,10 +88,14 @@ export function AppointmentDetailDialog({
                 <Row label="WhatsApp" value={displayPhone(customer.phone)} />
               ) : null}
               {customer?.email ? <Row label="E-mail" value={customer.email} /> : null}
-              <Row label="Serviço" value={service?.name ?? "—"} />
-              {options.length > 0 ? (
-                <Row label="Extras" value={options.map((o) => o.name).join(", ")} />
-              ) : null}
+              <Row
+                label="Serviços"
+                value={appointmentServiceNames(appointment.notes, service?.name).join(", ") || "—"}
+              />
+              <Row
+                label="Adicionais"
+                value={options.length > 0 ? options.map((o) => o.name).join(", ") : "Nenhum"}
+              />
               <Row
                 label="Valor"
                 value={`${formatAppointmentAmount(appointment.totalPrice, service?.priceOnRequest)} · sinal ${formatCurrency(appointment.depositAmount)}`}
@@ -121,25 +114,6 @@ export function AppointmentDetailDialog({
             ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
-              {appointment.status === "pending_payment" && (
-                <Button size="sm" onClick={() => setStatus("confirmed", "Confirmado")}>
-                  Confirmar
-                </Button>
-              )}
-              {appointment.status === "confirmed" && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setStatus("completed", "Concluído")}
-                >
-                  Concluído
-                </Button>
-              )}
-              {["confirmed", "pending_payment"].includes(appointment.status) && (
-                <Button size="sm" onClick={() => setStatus("no_show", "Ausente")}>
-                  Ausente
-                </Button>
-              )}
               <Button
                 size="sm"
                 variant="destructive"

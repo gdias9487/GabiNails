@@ -14,6 +14,7 @@ import type {
   BlockedPeriod,
   Customer,
   Service,
+  ServiceCategory,
   ServiceOption,
   StudioSettings,
 } from "@/types";
@@ -60,6 +61,12 @@ export const defaultSettings: StudioSettings = {
     "Olá! Gostaria de informações sobre agendamento na Gabi Barros Nails.",
 };
 
+export const seedCategories: ServiceCategory[] = [
+  { id: "cat_gel", name: "Gel", sortOrder: 0 },
+  { id: "cat_manutencao", name: "Manutenção", sortOrder: 1 },
+  { id: "cat_nail_art", name: "Nail art", sortOrder: 2 },
+];
+
 export const seedServices: Service[] = [
   {
     id: "svc_esmaltação",
@@ -67,6 +74,7 @@ export const seedServices: Service[] = [
     description: "Preparação das unhas e esmaltação tradicional com acabamento impecável.",
     price: 35,
     durationMinutes: 45,
+    categoryId: "cat_gel",
     active: true,
   },
   {
@@ -75,6 +83,7 @@ export const seedServices: Service[] = [
     description: "Fortalecimento com banho de gel para unhas naturais mais resistentes.",
     price: 80,
     durationMinutes: 90,
+    categoryId: "cat_gel",
     active: true,
   },
   {
@@ -83,6 +92,7 @@ export const seedServices: Service[] = [
     description: "Extensão e alongamento em gel com modelagem personalizada.",
     price: 150,
     durationMinutes: 150,
+    categoryId: "cat_gel",
     active: true,
   },
   {
@@ -91,6 +101,7 @@ export const seedServices: Service[] = [
     description: "Manutenção completa do alongamento em gel, incluindo lixamento e retoques.",
     price: 100,
     durationMinutes: 120,
+    categoryId: "cat_manutencao",
     active: true,
   },
   {
@@ -456,6 +467,7 @@ export function buildSeedBlockedPeriods(): BlockedPeriod[] {
 export function createSeedData(): AppData {
   return {
     version: DATA_VERSION,
+    categories: seedCategories,
     services: seedServices,
     options: seedOptions,
     customers: seedCustomers,

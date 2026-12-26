@@ -42,3 +42,8 @@ export function readPixDraft(): PixDraft | null {
 export function writePixDraft(draft: PixDraft) {
   sessionStorage.setItem(PIX_DRAFT_KEY, JSON.stringify(draft));
 }
+
+export function clearPixDraft() {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(PIX_DRAFT_KEY);
+}

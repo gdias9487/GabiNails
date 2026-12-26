@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const SERVICES = [
   {
     photo: "gel",
-    src: "/placeholder.svg",
+    src: "/hero-nails.png",
     alt: "Aplicação em gel",
     tag: "01 / APLICAÇÃO",
     title: "Aplicação em gel",
@@ -20,7 +20,7 @@ const SERVICES = [
   },
   {
     photo: "classic",
-    src: "/placeholder.svg",
+    src: "/home2.png",
     alt: "Banho de gel",
     tag: "02 / BANHO DE GEL",
     title: "Banho de gel",
@@ -29,7 +29,7 @@ const SERVICES = [
   },
   {
     photo: "art",
-    src: "/placeholder.svg",
+    src: "/home1.png",
     alt: "Nail art à mão livre",
     tag: "03 / NAIL ART",
     title: "Nail art à mão livre",

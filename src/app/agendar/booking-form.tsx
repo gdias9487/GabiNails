@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowOut } from "@/components/site/marks";
-import { PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
+import { ArrowOut, NailArtComplexMark, NailArtMark } from "@/components/site/marks";
+import { bookingDurationMinutes, publicSlotBlocked } from "@/lib/booking-calendar";
+import { clearPixDraft, PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
 import { createTxid } from "@/lib/pix-mock";
 import { useAppData } from "@/hooks/use-app-data";
+import { groupCatalogByCategory } from "@/lib/service-categories";
 import { findServiceByName, isQuotedServiceName } from "@/lib/service-price";
 import { calculateDeposit, calculateRemaining } from "@/lib/utils";
 
@@ -26,43 +28,24 @@ const MONTHS = [
 
 const SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"];
 
-const SERVICES = [
-  {
-    group: "Gel",
-    items: [
-      { id: "aplicacao", title: "Aplicação em gel", detail: "Extensor tips, no tamanho que você quiser.", price: 170 },
-      { id: "banho", title: "Banho de gel", detail: "Brilho e resistência, no seu tamanho.", price: 125 },
-      { id: "esmaltacao", title: "Esmaltação em gel", detail: "Cor em gel, com acabamento duradouro.", price: 80 },
-    ],
-  },
-  {
-    group: "Manutenção",
-    items: [
-      { id: "manutencao-gel", title: "Manutenção gel", detail: "O alongamento em dia.", price: 115 },
-      { id: "manutencao-banho", title: "Manutenção banho", detail: "O banho de gel renovado.", price: 105 },
-    ],
-  },
-  {
-    group: "Nail art",
-    items: [
-      {
-        id: "art",
-        title: "Nail art à mão livre",
-        detail: "Do detalhe delicado à arte minuciosa.",
-        price: 90,
-      },
-    ],
-  },
+const CATALOG = [
+  { id: "aplicacao", title: "Aplicação em gel", detail: "Extensor tips, no tamanho que você quiser.", price: 170, fallbackGroup: "Gel", fallbackSort: 0 },
+  { id: "banho", title: "Banho de gel", detail: "Brilho e resistência, no seu tamanho.", price: 125, fallbackGroup: "Gel", fallbackSort: 0 },
+  { id: "esmaltacao", title: "Esmaltação em gel", detail: "Cor em gel, com acabamento duradouro.", price: 80, fallbackGroup: "Gel", fallbackSort: 0 },
+  { id: "manutencao-gel", title: "Manutenção gel", detail: "O alongamento em dia.", price: 115, fallbackGroup: "Manutenção", fallbackSort: 1 },
+  { id: "manutencao-banho", title: "Manutenção banho", detail: "O banho de gel renovado.", price: 105, fallbackGroup: "Manutenção", fallbackSort: 1 },
+  { id: "art", title: "Nail art", detail: "Desenho à mão livre, do traço fino ao detalhe.", price: 0, quote: true, mark: "art", fallbackGroup: "Nail art", fallbackSort: 2 },
+  { id: "art-complex", title: "Nail art complexa", detail: "Mais camadas, volume e desenho elaborado.", price: 0, quote: true, mark: "complex", fallbackGroup: "Nail art", fallbackSort: 2 },
 ] as const;
 
 const EXTRAS = [
   { id: "remocao", title: "Remoção", detail: "Tirar o gel com cuidado.", price: 60 },
-  { id: "remocao-aplicacao", title: "Remoção para aplicação", detail: "R$ 20 por unha.", price: 20, per: true },
+  { id: "remocao-aplicacao", title: "Remoção para nova aplicação", detail: "Valor fixo, para a aplicação nova.", price: 20 },
   { id: "recolocacao", title: "Recolocação de unha", detail: "R$ 10 por unha.", price: 10, per: true },
   { id: "long", title: "Unhas longas", detail: "Acrescenta no serviço escolhido.", price: 20, plus: true },
 ] as const;
 
-const MAIN_IDS = SERVICES.flatMap((group) => group.items.map((item) => item.id));
+const MAIN_IDS = CATALOG.map((item) => item.id);
 const ALIASES: Record<string, string> = { classic: "esmaltacao", gel: "aplicacao" };
 
 type ExtraId = (typeof EXTRAS)[number]["id"];
@@ -114,9 +97,37 @@ export function BookingForm() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsChecked, setTermsChecked] = useState(false);
 
+  function blankExtras() {
+    const initial = Object.fromEntries(EXTRAS.map((item) => [item.id, { on: false, qty: 1 }])) as Record<
+      ExtraId,
+      { on: boolean; qty: number }
+    >;
+    if (requested && requested in initial) initial[requested as ExtraId] = { on: true, qty: 1 };
+    return initial;
+  }
+
+  function writeField(name: string, value: string) {
+    const form = document.getElementById("booking-form");
+    if (!(form instanceof HTMLFormElement)) return;
+    const field = form.elements.namedItem(name);
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = value;
+  }
+
   useEffect(() => {
     const draft = readPixDraft();
     if (!draft) return;
+    if (draft.paidAt) {
+      clearPixDraft();
+      setPicked(requested && MAIN_IDS.includes(requested as (typeof MAIN_IDS)[number]) ? [requested] : []);
+      setExtras(blankExtras());
+      setDate("");
+      setTime("");
+      setStep(1);
+      setViewYear(today.getFullYear());
+      setViewMonth(today.getMonth());
+      for (const name of ["name", "email", "phone", "note"]) writeField(name, "");
+      return;
+    }
     const saved = (draft.services?.length ? draft.services : draft.service ? [draft.service] : []).filter((id) =>
       MAIN_IDS.includes(id as (typeof MAIN_IDS)[number]),
     );
@@ -124,8 +135,8 @@ export function BookingForm() {
     setExtras((current) => {
       const next = { ...current };
       for (const item of EXTRAS) {
-        const saved = draft.extras[item.id];
-        if (saved) next[item.id] = { on: saved.on, qty: clampQty(saved.qty) };
+        const savedExtra = draft.extras[item.id];
+        if (savedExtra) next[item.id] = { on: savedExtra.on, qty: clampQty(savedExtra.qty) };
       }
       return next;
     });
@@ -134,28 +145,26 @@ export function BookingForm() {
       setDate(draft.date);
       setViewYear(year);
       setViewMonth(month - 1);
-      setStep(3);
     }
     setTime(draft.time);
-    const form = document.getElementById("booking-form");
-    if (!(form instanceof HTMLFormElement)) return;
-    const setValue = (name: string, value: string) => {
-      const field = form.elements.namedItem(name);
-      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = value;
-    };
-    setValue("name", draft.name);
-    setValue("email", draft.email);
-    setValue("phone", draft.phone);
-    setValue("note", draft.note);
+    writeField("name", draft.name);
+    writeField("email", draft.email);
+    writeField("phone", draft.phone);
+    writeField("note", draft.note);
   }, []);
 
-  const catalog = SERVICES.flatMap((group) => [...group.items]);
+  const catalog = [...CATALOG];
+  const serviceGroups = useMemo(
+    () => groupCatalogByCategory(CATALOG, studio.categories, studio.services),
+    [studio.categories, studio.services],
+  );
   const chosenServices = picked
     .map((id) => catalog.find((item) => item.id === id))
     .filter((item): item is (typeof catalog)[number] => Boolean(item));
   const chosenExtras = EXTRAS.filter((item) => extras[item.id].on);
 
   function serviceAmount(item: (typeof catalog)[number]) {
+    if ("quote" in item && item.quote) return { quote: true, amount: 0 };
     if (isQuotedServiceName(studio.services, item.title)) return { quote: true, amount: 0 };
     if (item.id === "art") {
       const saved = findServiceByName(studio.services, item.title);
@@ -229,11 +238,22 @@ export function BookingForm() {
     return `${item.title}: ${"plus" in item && item.plus ? "+ " : ""}${brl(amount)}`;
   }
 
+  function slotTaken(value: string, forDate = date) {
+    if (!forDate) return false;
+    return publicSlotBlocked(forDate, value, bookingDurationMinutes(picked), studio.blockedPeriods);
+  }
+
   function slotDisabled(value: string, forDate = date) {
-    if (forDate !== todayIso) return false;
-    const [hour, minute] = value.split(":").map(Number);
-    const now = new Date();
-    return hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes());
+    if (forDate === todayIso) {
+      const [hour, minute] = value.split(":").map(Number);
+      const now = new Date();
+      if (hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes())) return true;
+    }
+    return slotTaken(value, forDate);
+  }
+
+  function dayClosed(iso: string) {
+    return SLOTS.every((slot) => slotTaken(slot, iso));
   }
 
   function showStep(next: 1 | 2 | 3) {
@@ -277,8 +297,8 @@ export function BookingForm() {
       document.querySelector(".time-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (!time) {
-      setResult("Escolhe um horário pra continuar.");
+    if (!time || slotDisabled(time)) {
+      setResult(time ? "Esse horário está fechado. Escolhe outro." : "Escolhe um horário pra continuar.");
       document.querySelector(".slots")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -315,6 +335,12 @@ export function BookingForm() {
   const depositLabel = brl(depositSetting);
 
   useEffect(() => {
+    if (!date || !time || !slotTaken(time)) return;
+    setTime("");
+    setResult("Esse horário está fechado. Escolhe outro.");
+  }, [date, time, picked, studio.blockedPeriods]);
+
+  useEffect(() => {
     if (termsAccepted) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -343,7 +369,7 @@ export function BookingForm() {
                 reaproveitado.
               </li>
               <li>Chegue no horário. A agenda é fechada, uma cliente seguida da outra.</li>
-              <li>Venha sem esmalte.</li>
+              <li>Venha sem esmalte comum.</li>
               <li>A tolerância de atraso é de 15 minutos. Passou disso, o atendimento não é feito.</li>
               <li>Chegar depois do horário combinado afeta a decoração.</li>
               <li>Saia cedo e se programe, principalmente em dia de chuva ou horário de pico.</li>
@@ -374,10 +400,25 @@ export function BookingForm() {
           <h1>
             Bora agendar o seu <em>set.</em>
           </h1>
+          <p>O sinal reserva o horário. O restante você paga comigo no dia.</p>
           <ol className="booking-progress">
-            <li className={step === 1 ? "is-current" : "is-done"}>Dados</li>
-            <li className={step === 2 ? "is-current" : step > 2 ? "is-done" : ""}>Serviços</li>
-            <li className={step === 3 ? "is-current" : ""}>Horário</li>
+            {(
+              [
+                [1, "Dados"],
+                [2, "Serviços"],
+                [3, "Horário"],
+              ] as const
+            ).map(([id, label]) => (
+              <li key={id} className={step === id ? "is-current" : step > id ? "is-done" : ""}>
+                {step > id ? (
+                  <button type="button" onClick={() => showStep(id)}>
+                    {label}
+                  </button>
+                ) : (
+                  label
+                )}
+              </li>
+            ))}
             <li>Pagamento</li>
           </ol>
         </div>
@@ -411,9 +452,9 @@ export function BookingForm() {
         <fieldset className="booking-step" hidden={step !== 2}>
           <legend>Adicione os serviços</legend>
           <div className="extra-list" id="services">
-            {SERVICES.map((group) => (
-              <div key={group.group} className="menu-group">
-                <p className="pick-group">{group.group}</p>
+            {serviceGroups.map((group) => (
+              <div key={group.id} className="menu-group">
+                <p className="pick-group">{group.name}</p>
                 {group.items.map((item) => {
                   const added = picked.includes(item.id);
                   const amount = serviceAmount(item);
@@ -427,7 +468,11 @@ export function BookingForm() {
                         onChange={(event) => (event.target.checked ? addService(item.id) : removeService(item.id))}
                       />
                       <span className="pick-copy">
-                        <strong>{item.title}</strong>
+                        <strong>
+                          {"mark" in item && item.mark === "art" ? <NailArtMark /> : null}
+                          {"mark" in item && item.mark === "complex" ? <NailArtComplexMark /> : null}
+                          {item.title}
+                        </strong>
                         <small>{item.detail}</small>
                       </span>
                       <span className="pick-price">{amount.quote ? "A combinar" : brl(amount.amount)}</span>
@@ -459,11 +504,7 @@ export function BookingForm() {
                   <span className="qty">
                     <button
                       type="button"
-                      aria-label={
-                        item.id === "remocao-aplicacao"
-                          ? "Menos uma unha na remoção"
-                          : "Menos uma unha na recolocação"
-                      }
+                      aria-label="Menos uma unha na recolocação"
                       onClick={() => setExtra(item.id, { on: true, qty: clampQty(extras[item.id].qty - 1) })}
                     >
                       −
@@ -474,11 +515,7 @@ export function BookingForm() {
                       min={1}
                       max={10}
                       inputMode="numeric"
-                      aria-label={
-                        item.id === "remocao-aplicacao"
-                          ? "Quantidade de unhas na remoção para aplicação"
-                          : "Quantidade de unhas na recolocação"
-                      }
+                      aria-label="Quantidade de unhas na recolocação"
                       onChange={(event) => {
                         const qty = clampQty(Number(event.target.value));
                         setExtra(item.id, { on: qty > 0 || extras[item.id].on, qty });
@@ -486,11 +523,7 @@ export function BookingForm() {
                     />
                     <button
                       type="button"
-                      aria-label={
-                        item.id === "remocao-aplicacao"
-                          ? "Mais uma unha na remoção"
-                          : "Mais uma unha na recolocação"
-                      }
+                      aria-label="Mais uma unha na recolocação"
                       onClick={() => setExtra(item.id, { on: true, qty: clampQty(extras[item.id].qty + 1) })}
                     >
                       +
@@ -517,6 +550,20 @@ export function BookingForm() {
               ),
             )}
           </div>
+
+          {priced ? (
+            <div className="set-summary">
+              <p>Seu set</p>
+              <strong>
+                {[...chosenServices.map((item) => item.title), ...chosenExtras.map((item) => item.title)].join(" + ")}
+              </strong>
+              <span>
+                {priced.quote
+                  ? "A combinar comigo. O sinal reserva o horário e é abatido no dia."
+                  : `${brl(priced.total)}. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, você paga comigo no dia.`}
+              </span>
+            </div>
+          ) : null}
 
           <div className="note-box">
             <p>Conta a cor, o formato ou a referência, se quiser.</p>
@@ -566,7 +613,8 @@ export function BookingForm() {
                 {Array.from({ length: days.count }, (_, index) => {
                   const day = index + 1;
                   const value = isoFrom(viewYear, viewMonth, day);
-                  const disabled = new Date(viewYear, viewMonth, day) < today;
+                  const closed = dayClosed(value);
+                  const disabled = new Date(viewYear, viewMonth, day) < today || closed;
                   return (
                     <button
                       key={value}
@@ -574,7 +622,7 @@ export function BookingForm() {
                       className={`cal-day${value === todayIso ? " is-today" : ""}${date === value ? " is-selected" : ""}`}
                       disabled={disabled}
                       aria-pressed={date === value}
-                      aria-label={`${day} de ${MONTHS[viewMonth]} de ${viewYear}`}
+                      aria-label={`${day} de ${MONTHS[viewMonth]} de ${viewYear}${closed ? ", fechado" : ""}`}
                       onClick={() => {
                         setDate(value);
                         setResult("");
@@ -606,18 +654,20 @@ export function BookingForm() {
                   );
                 })}
               </div>
-              <p className="tz-note">Horários no fuso de Recife (horário de Brasília).</p>
+              <p className="tz-note">
+                {date && SLOTS.every((slot) => slotTaken(slot))
+                  ? "Esse dia está fechado. Escolhe outro."
+                  : "Horários no fuso de Recife (horário de Brasília)."}
+              </p>
             </div>
           </div>
           <input id="date" name="date" type="hidden" value={date} readOnly />
         </fieldset>
 
         <div className="booking-submit" hidden={step !== 3}>
-          {priced ? (
+          {priced && !priced.quote ? (
             <p className="booking-disclaimer">
-              {priced.quote
-                ? `O valor fica a combinar com a Gabi na hora do agendamento. O Pix reserva com o sinal de ${brl(depositSetting)}.`
-                : `${chosenServices.length > 1 ? "Os serviços ficam" : "O serviço fica"} ${brl(priced.total)}, uma estimativa. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, é pago no dia. O valor real é definido no atendimento.`}
+              {`${chosenServices.length > 1 ? "Os serviços ficam" : "O serviço fica"} ${brl(priced.total)}, uma estimativa. O restante, ${brl(calculateRemaining(priced.total, depositSetting))}, você paga comigo no dia.`}
             </p>
           ) : null}
           <button className="btn" type="submit">

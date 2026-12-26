@@ -29,4 +29,11 @@ describe("isQuotedServiceName", () => {
     expect(findServiceByName(list, "Manutenção gel")?.name).toBe("Manutenção do alongamento em gel");
     expect(findServiceByName(list, "Manutenção banho")?.name).toBe("Manutenção de banho de gel");
   });
+
+  it("liga as nail arts do site ao serviço cadastrado", () => {
+    const list = [{ name: "Nail art à mão livre", priceOnRequest: true }];
+    expect(findServiceByName(list, "Nail art")?.name).toBe("Nail art à mão livre");
+    expect(findServiceByName(list, "Nail art complexa")?.name).toBe("Nail art à mão livre");
+    expect(isQuotedServiceName(list, "Nail art complexa")).toBe(true);
+  });
 });

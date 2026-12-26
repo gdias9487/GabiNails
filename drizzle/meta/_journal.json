@@ -50,6 +50,20 @@
       "when": 1797109382583,
       "tag": "0006_add_service_price_on_request",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797635717387,
+      "tag": "0007_add_service_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797635817387,
+      "tag": "0008_add_admin_password_hash",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,8 @@
 const NAME_ALIASES: Record<string, string[]> = {
   "manutencao gel": ["manutencao do alongamento em gel"],
   "manutencao banho": ["manutencao banho gel"],
+  "nail art": ["nail art a mao livre"],
+  "nail art complexa": ["nail art a mao livre"],
 };
 
 export function serviceNameKey(name: string) {
@@ -19,12 +21,12 @@ function sameServiceName(left: string, right: string) {
   return (NAME_ALIASES[left] ?? []).includes(right) || (NAME_ALIASES[right] ?? []).includes(left);
 }
 
-export function findServiceByName<T extends { name: string }>(list: T[], name: string) {
+export function findServiceByName<T extends { name: string }>(list: readonly T[], name: string) {
   const key = serviceNameKey(name);
   if (!key) return undefined;
   return list.find((item) => sameServiceName(serviceNameKey(item.name), key));
 }
 
-export function isQuotedServiceName(list: Array<{ name: string; priceOnRequest?: boolean }>, name: string) {
+export function isQuotedServiceName(list: readonly { name: string; priceOnRequest?: boolean }[], name: string) {
   return Boolean(findServiceByName(list, name)?.priceOnRequest);
 }

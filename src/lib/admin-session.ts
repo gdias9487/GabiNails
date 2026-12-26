@@ -1,3 +1,5 @@
+import { adminPasswordMaterial } from "@/lib/admin-password";
+
 export const ADMIN_COOKIE = "gabi_nails_admin";
 
 function hex(buffer: ArrayBuffer) {
@@ -7,7 +9,7 @@ function hex(buffer: ArrayBuffer) {
 /** Signed value of the current password. Changing the password invalidates old cookies. */
 export async function adminSessionToken() {
   const secret = process.env.ADMIN_SESSION_SECRET;
-  const password = process.env.ADMIN_PASSWORD;
+  const password = await adminPasswordMaterial();
   if (!secret || !password) return null;
   const key = await crypto.subtle.importKey(
     "raw",

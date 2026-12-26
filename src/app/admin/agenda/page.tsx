@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   addDays,
   endOfWeek,
@@ -11,6 +12,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import {
+  Ban,
   CalendarDays,
   CircleCheck,
   CircleMinus,
@@ -33,6 +35,7 @@ import {
 import { AppointmentDetailDialog } from "@/components/admin/appointment-detail-dialog";
 import { AppointmentFormDialog } from "@/components/admin/appointment-form-dialog";
 import { AppointmentTable } from "@/components/admin/appointment-table";
+import { agendaBlockRows } from "@/lib/agenda-blocks";
 import { cn } from "@/lib/utils";
 import type { Appointment, AppointmentStatus } from "@/types";
 
@@ -88,6 +91,11 @@ export default function AgendaPage() {
     for (const appointment of ranged) tally[bucket(appointment.status)] += 1;
     return tally;
   }, [ranged]);
+
+  const blocks = useMemo(
+    () => agendaBlockRows(data.blockedPeriods, range, startOfDay(new Date())),
+    [data.blockedPeriods, range],
+  );
 
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
@@ -225,6 +233,24 @@ export default function AgendaPage() {
           </Select>
         </div>
       </div>
+
+      {blocks.length > 0 ? (
+        <ul className="space-y-2">
+          {blocks.map((block) => (
+            <li
+              key={block.key}
+              className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#6B4E3A] bg-[#F3E7DF] px-4 py-3 text-sm text-[#3A2321]"
+            >
+              <Ban className="h-4 w-4 shrink-0 text-[#6B4E3A]" aria-hidden />
+              <span className="font-medium">{block.when}</span>
+              <span className="min-w-0 flex-1">{block.reason}</span>
+              <Link href="/admin/bloqueios" className="text-xs font-semibold uppercase tracking-wide text-[#6B4E3A]">
+                Bloqueio
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {visible.length === 0 ? (
         <p className="rounded-2xl px-4 py-12 text-center text-sm text-[#6B5550]">

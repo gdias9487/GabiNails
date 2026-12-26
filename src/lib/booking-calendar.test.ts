@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addMinutesRecife, bookingDurationMinutes, depositCalendarEvent, recifeDateTime } from "@/lib/booking-calendar";
+import { addMinutesRecife, bookingDurationMinutes, depositCalendarEvent, publicSlotBlocked, recifeDateTime } from "@/lib/booking-calendar";
+import type { BlockedPeriod } from "@/types";
 
 describe("depositCalendarEvent", () => {
   it("marca uma hora de esmaltação e o sinal confirmado", () => {
@@ -31,5 +32,44 @@ describe("depositCalendarEvent", () => {
     expect(bookingDurationMinutes("aplicacao")).toBe(150);
     expect(bookingDurationMinutes("banho")).toBe(90);
     expect(bookingDurationMinutes("art")).toBe(120);
+  });
+});
+
+describe("publicSlotBlocked", () => {
+  const afternoon: BlockedPeriod = {
+    id: "blk-afternoon",
+    startAt: "2026-12-21T14:00:00-03:00",
+    endAt: "2026-12-21T16:00:00-03:00",
+    reason: "Folga",
+  };
+
+  it("fecha o horário que cruza o bloqueio e deixa o que só encosta", () => {
+    expect(publicSlotBlocked("2026-12-21", "14:30", 90, [afternoon])).toBe(true);
+    expect(publicSlotBlocked("2026-12-21", "16:00", 90, [afternoon])).toBe(false);
+    expect(publicSlotBlocked("2026-12-21", "13:00", 90, [afternoon])).toBe(true);
+    expect(publicSlotBlocked("2026-12-22", "14:30", 90, [afternoon])).toBe(false);
+  });
+
+  it("fecha o dia inteiro e repete na mesma semana", () => {
+    const allDay: BlockedPeriod = {
+      id: "blk-day",
+      startAt: "2026-12-22T00:00:00-03:00",
+      endAt: "2026-12-23T00:00:00-03:00",
+      reason: "Folga",
+      allDay: true,
+    };
+    const weekly: BlockedPeriod = {
+      id: "blk-week",
+      startAt: "2026-12-21T14:00:00-03:00",
+      endAt: "2026-12-21T16:00:00-03:00",
+      reason: "Folga",
+      recurrence: { frequency: "weekly", until: "2026-12-31" },
+    };
+    expect(publicSlotBlocked("2026-12-22", "09:00", 60, [allDay])).toBe(true);
+    expect(publicSlotBlocked("2026-12-23", "09:00", 60, [allDay])).toBe(false);
+    expect(publicSlotBlocked("2026-12-21", "14:30", 90, [weekly])).toBe(true);
+    expect(publicSlotBlocked("2026-12-22", "14:30", 90, [weekly])).toBe(false);
+    expect(publicSlotBlocked("2026-12-28", "14:30", 90, [weekly])).toBe(true);
+    expect(publicSlotBlocked("2027-01-04", "14:30", 90, [weekly])).toBe(false);
   });
 });

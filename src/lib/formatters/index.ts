@@ -54,3 +54,20 @@ export function formatMonthShort(date: Date): string {
 export function statusLabel(status: AppointmentStatus): string {
   return BRAND.statusColors[status].label;
 }
+
+export function appointmentServiceNames(notes: string | undefined, serviceName: string | undefined): string[] {
+  const line = notes?.split(/\r?\n/).find((item) => item.startsWith("Serviços:"));
+  const listed = line
+    ? line
+        .slice("Serviços:".length)
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  const primary = serviceName?.trim() ?? "";
+  const names = listed.length > 0 ? [...listed] : primary ? [primary] : [];
+  if (primary && !names.some((name) => name.localeCompare(primary, "pt-BR", { sensitivity: "base" }) === 0)) {
+    names.unshift(primary);
+  }
+  return names;
+}

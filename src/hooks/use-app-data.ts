@@ -15,6 +15,7 @@ function getSnapshot(): AppData {
 
 const serverSnapshot: AppData = {
   version: 1,
+  categories: [],
   services: [],
   options: [],
   customers: [],

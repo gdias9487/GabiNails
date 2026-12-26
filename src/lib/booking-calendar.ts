@@ -1,3 +1,5 @@
+import type { BlockedPeriod, BlockFrequency } from "@/types";
+
 const DURATION_MINUTES: Record<string, number> = {
   aplicacao: 150,
   banho: 90,
@@ -5,6 +7,7 @@ const DURATION_MINUTES: Record<string, number> = {
   "manutencao-gel": 120,
   "manutencao-banho": 90,
   art: 120,
+  "art-complex": 150,
 };
 
 export const PUBLIC_SERVICE_TITLES: Record<string, string> = {
@@ -13,7 +16,8 @@ export const PUBLIC_SERVICE_TITLES: Record<string, string> = {
   esmaltacao: "Esmaltação em gel",
   "manutencao-gel": "Manutenção gel",
   "manutencao-banho": "Manutenção banho",
-  art: "Nail art à mão livre",
+  art: "Nail art",
+  "art-complex": "Nail art complexa",
 };
 
 export const PUBLIC_SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"] as const;
@@ -70,4 +74,78 @@ export function depositCalendarEvent(input: {
     startAt: input.startAt,
     endAt: input.endAt,
   };
+}
+
+const DAY_MS = 86_400_000;
+
+function recifeDateKey(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Recife",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+function recifeClock(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Recife",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
+  const hour = read("hour") === "24" ? "00" : read("hour");
+  return `${hour}:${read("minute")}`;
+}
+
+function recifeWeekday(date: string): number {
+  return new Date(`${date}T12:00:00-03:00`).getUTCDay();
+}
+
+function recurrenceHits(block: BlockedPeriod, date: string): boolean {
+  const recurrence = block.recurrence;
+  if (!recurrence) return false;
+  const startKey = recifeDateKey(block.startAt);
+  if (date < startKey) return false;
+  if (recurrence.until && date > recurrence.until) return false;
+  if (recurrence.frequency === "daily") return true;
+  const weekday = recifeWeekday(date);
+  if (recurrence.frequency === "weekdays") return weekday >= 1 && weekday <= 5;
+  return weekday === recifeWeekday(startKey);
+}
+
+function blockIntervals(block: BlockedPeriod, date: string): Array<{ start: number; end: number }> {
+  if (block.recurrence) {
+    if (!recurrenceHits(block, date)) return [];
+    if (block.allDay) {
+      const start = new Date(`${date}T00:00:00-03:00`).getTime();
+      return [{ start, end: start + DAY_MS }];
+    }
+    const start = new Date(`${date}T${recifeClock(block.startAt)}:00-03:00`).getTime();
+    let end = new Date(`${date}T${recifeClock(block.endAt)}:00-03:00`).getTime();
+    if (end <= start) end += DAY_MS;
+    return [{ start, end }];
+  }
+  return [{ start: new Date(block.startAt).getTime(), end: new Date(block.endAt).getTime() }];
+}
+
+/** True when this public slot in Recife overlaps a blocked period, including repeats. */
+export function publicSlotBlocked(
+  date: string,
+  time: string,
+  durationMinutes: number,
+  blocks: BlockedPeriod[],
+): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return false;
+  const start = new Date(`${date}T${time}:00-03:00`).getTime();
+  if (Number.isNaN(start)) return false;
+  const end = start + Math.max(0, durationMinutes) * 60_000;
+  return blocks.some((block) =>
+    blockIntervals(block, date).some((interval) => start < interval.end && end > interval.start),
+  );
+}
+
+export function isBlockFrequency(value: string | null | undefined): value is BlockFrequency {
+  return value === "daily" || value === "weekly" || value === "weekdays";
 }

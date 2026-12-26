@@ -6,6 +6,12 @@ export type AppointmentStatus =
   | "expired"
   | "no_show";
 
+export interface ServiceCategory {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
 export interface Service {
   id: string;
   name: string;
@@ -14,6 +20,7 @@ export interface Service {
   /** Sem valor fixo: a Gabi combina o preço na hora do agendamento. */
   priceOnRequest?: boolean;
   durationMinutes: number;
+  categoryId?: string | null;
   active: boolean;
 }
 
@@ -117,6 +124,7 @@ export interface AdminSession {
 
 export interface AppData {
   version: number;
+  categories: ServiceCategory[];
   services: Service[];
   options: ServiceOption[];
   customers: Customer[];

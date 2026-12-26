@@ -2,18 +2,21 @@
 
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { appointmentHistory, appointments, customers, services, studioSettings } from "@/db/schema";
+import { appointmentHistory, appointments, blockedPeriods, customers, services, studioSettings } from "@/db/schema";
 import {
   addMinutesRecife,
   bookingDurationMinutes,
+  isBlockFrequency,
   isPublicSlot,
+  publicSlotBlocked,
   PUBLIC_SERVICE_TITLES,
   recifeDateTime,
 } from "@/lib/booking-calendar";
+import type { BlockedPeriod } from "@/types";
 import { findServiceByName } from "@/lib/service-price";
 import { calculateDeposit, generateAppointmentCode, generateId, onlyDigits } from "@/lib/utils";
 
-const SERVICE_IDS = new Set(["aplicacao", "banho", "esmaltacao", "manutencao-gel", "manutencao-banho", "art"]);
+const SERVICE_IDS = new Set(["aplicacao", "banho", "esmaltacao", "manutencao-gel", "manutencao-banho", "art", "art-complex"]);
 
 type ConfirmDepositInput = {
   service: string | null;
@@ -109,6 +112,23 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
   const minutes = bookingDurationMinutes(draft.services);
   const startAt = recifeDateTime(draft.date, draft.time);
   const endAt = addMinutesRecife(startAt, minutes);
+  const blockRows = await db.select().from(blockedPeriods);
+  const blocks: BlockedPeriod[] = blockRows.map((row) => ({
+    id: row.id,
+    startAt: row.startAt instanceof Date ? row.startAt.toISOString() : new Date(row.startAt).toISOString(),
+    endAt: row.endAt instanceof Date ? row.endAt.toISOString() : new Date(row.endAt).toISOString(),
+    reason: row.reason,
+    allDay: row.allDay,
+    recurrence: isBlockFrequency(row.recurrence)
+      ? {
+          frequency: row.recurrence,
+          ...(row.recurrenceUntil ? { until: String(row.recurrenceUntil).slice(0, 10) } : {}),
+        }
+      : undefined,
+  }));
+  if (publicSlotBlocked(draft.date, draft.time, minutes, blocks)) {
+    return fail("Esse horário está fechado. Escolhe outro.");
+  }
 
   try {
     const [customer] = await db.select().from(customers).where(eq(customers.phone, draft.phone)).limit(1);
@@ -170,7 +190,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       appointmentId,
       at: now,
       action: "Aguardando comprovante",
-      detail: `Pix simulado de R$ ${deposit}. A Gabi confirma depois do comprovante.`,
+      detail: `Sinal de R$ ${deposit}. Confirmo depois do comprovante.`,
     });
   } catch (error) {
     if (uniqueViolation(error)) return { ok: true as const };

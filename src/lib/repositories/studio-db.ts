@@ -12,6 +12,7 @@ import {
   blockedPeriods,
   customers,
   daySchedules,
+  serviceCategories,
   serviceOptionServices,
   serviceOptions,
   services,
@@ -24,6 +25,7 @@ import type {
   BlockedPeriod,
   Customer,
   Service,
+  ServiceCategory,
   ServiceOption,
   StudioSettings,
 } from "@/types";
@@ -43,8 +45,9 @@ function when(value: string) {
 
 export async function loadStudio(): Promise<AppData> {
   const db = getDb();
-  const [serviceRows, optionRows, linkRows, customerRows, appointmentRows, optionLinkRows, historyRows, blockRows, settingsRows, scheduleRows] =
+  const [categoryRows, serviceRows, optionRows, linkRows, customerRows, appointmentRows, optionLinkRows, historyRows, blockRows, settingsRows, scheduleRows] =
     await Promise.all([
+      db.select().from(serviceCategories),
       db.select().from(services),
       db.select().from(serviceOptions),
       db.select().from(serviceOptionServices),
@@ -121,6 +124,7 @@ export async function loadStudio(): Promise<AppData> {
 
   return {
     version: DATA_VERSION,
+    categories: categoryRows.map(toCategory).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "pt")),
     services: serviceRows.map(toService),
     options: optionRows.map((row) => toOption(row, row.appliesToAllServices ? [] : (servicesByOption.get(row.id) ?? []))),
     customers: customerRows.map(toCustomer),
@@ -143,6 +147,7 @@ export async function persistService(service: Service) {
       price: money(service.price),
       priceOnRequest: Boolean(service.priceOnRequest),
       durationMinutes: service.durationMinutes,
+      categoryId: service.categoryId || null,
       active: service.active,
     })
     .onConflictDoUpdate({
@@ -153,10 +158,37 @@ export async function persistService(service: Service) {
         price: money(service.price),
         priceOnRequest: Boolean(service.priceOnRequest),
         durationMinutes: service.durationMinutes,
+        categoryId: service.categoryId || null,
         active: service.active,
         updatedAt: new Date(),
       },
     });
+}
+
+export async function persistCategory(category: ServiceCategory) {
+  await requireAdmin();
+  const db = getDb();
+  await db
+    .insert(serviceCategories)
+    .values({
+      id: category.id,
+      name: category.name.trim(),
+      sortOrder: category.sortOrder,
+    })
+    .onConflictDoUpdate({
+      target: serviceCategories.id,
+      set: {
+        name: category.name.trim(),
+        sortOrder: category.sortOrder,
+        updatedAt: new Date(),
+      },
+    });
+}
+
+export async function removeCategory(id: string) {
+  await requireAdmin();
+  const db = getDb();
+  await db.delete(serviceCategories).where(eq(serviceCategories.id, id));
 }
 
 export async function persistOption(option: ServiceOption) {
@@ -454,6 +486,8 @@ export async function replaceStudio(data: AppData) {
   await db.delete(customers);
   await db.delete(serviceOptions);
   await db.delete(services);
+  await db.delete(serviceCategories);
+  for (const category of data.categories) await persistCategory(category);
   for (const service of data.services) await persistService(service);
   for (const option of data.options) await persistOption(option);
   for (const customer of data.customers) await persistCustomer(customer);
@@ -469,6 +503,14 @@ export async function resetStudio(): Promise<AppData> {
   return seed;
 }
 
+function toCategory(row: typeof serviceCategories.$inferSelect): ServiceCategory {
+  return {
+    id: row.id,
+    name: row.name,
+    sortOrder: row.sortOrder,
+  };
+}
+
 function toService(row: typeof services.$inferSelect): Service {
   return {
     id: row.id,
@@ -477,6 +519,7 @@ function toService(row: typeof services.$inferSelect): Service {
     price: row.price,
     priceOnRequest: row.priceOnRequest,
     durationMinutes: row.durationMinutes,
+    categoryId: row.categoryId,
     active: row.active,
   };
 }

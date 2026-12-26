@@ -44,8 +44,15 @@ export const serviceFormSchema = z.object({
   price: z.coerce.number().min(0, "Preço inválido"),
   priceOnRequest: z.boolean(),
   durationMinutes: z.coerce.number().min(15, "Duração mínima de 15 min"),
+  categoryId: z.string().min(1, "Escolhe a categoria"),
   active: z.boolean(),
 });
+
+export const categoryFormSchema = z.object({
+  name: z.string().min(2, "Nome obrigatório").max(40, "Nome muito longo"),
+});
+
+export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 
 export type ServiceFormValues = z.infer<typeof serviceFormSchema>;
 

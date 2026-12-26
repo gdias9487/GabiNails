@@ -24,6 +24,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { dataStore } from "@/lib/repositories/data-store";
 import { getAvailableSlots, hasConflict, buildBusyIntervals } from "@/lib/availability";
+import { appointmentServiceNames } from "@/lib/formatters";
 import { calculateDeposit, onlyDigits } from "@/lib/utils";
 import {
   adminAppointmentSchema,
@@ -182,6 +183,7 @@ export function AppointmentFormDialog({
         email: values.customerEmail || undefined,
       });
 
+      const status: AppointmentStatus = appointment?.status ?? "confirmed";
       const agreed = Number(values.totalPrice);
       const quoteOpen = Boolean(service?.priceOnRequest) && (!Number.isFinite(agreed) || agreed <= 0);
       const depositAmount = quoteOpen
@@ -194,11 +196,11 @@ export function AppointmentFormDialog({
           appointment.id,
           {
             customerId: customer.id,
-            serviceId: values.serviceId,
-            optionIds: values.optionIds,
+            serviceId: appointment.serviceId,
+            optionIds: appointment.optionIds,
             startAt: startAt.toISOString(),
             endAt: endAt.toISOString(),
-            status: values.status as AppointmentStatus,
+            status,
             totalPrice: Number(values.totalPrice),
             depositAmount,
             notes,
@@ -212,7 +214,7 @@ export function AppointmentFormDialog({
           optionIds: values.optionIds,
           startAt: startAt.toISOString(),
           endAt: endAt.toISOString(),
-          status: values.status as AppointmentStatus,
+          status,
           totalPrice: Number(values.totalPrice),
           depositAmount,
           notes,
@@ -238,92 +240,82 @@ export function AppointmentFormDialog({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label>Cliente existente (opcional)</Label>
-            <Select
-              onValueChange={(id) => {
-                const c = data.customers.find((x) => x.id === id);
-                if (!c) return;
-                form.setValue("customerId", c.id);
-                form.setValue("customerName", c.name);
-                form.setValue("customerPhone", c.phone);
-                form.setValue("customerEmail", c.email ?? "");
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecionar cliente..." />
-              </SelectTrigger>
-              <SelectContent>
-                {data.customers.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="customerName">Nome</Label>
+            <Input id="customerName" {...form.register("customerName")} />
+            {form.formState.errors.customerName && (
+              <p className="text-xs text-[var(--color-primary)]">
+                {form.formState.errors.customerName.message}
+              </p>
+            )}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="customerName">Nome</Label>
-              <Input id="customerName" {...form.register("customerName")} />
-              {form.formState.errors.customerName && (
-                <p className="text-xs text-[var(--color-primary)]">
-                  {form.formState.errors.customerName.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="customerPhone">WhatsApp</Label>
-              <Input id="customerPhone" {...form.register("customerPhone")} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="customerEmail">E-mail</Label>
-              <Input id="customerEmail" {...form.register("customerEmail")} />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Serviço</Label>
-            <Controller
-              control={form.control}
-              name="serviceId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Serviço" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.services.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          {availableOptions.length > 0 && (
-            <div className="space-y-2">
-              <Label>Adicionais</Label>
-              <div className="space-y-2 rounded-xl border border-[var(--color-border)] p-3">
-                {availableOptions.map((opt) => (
-                  <label key={opt.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={optionIds.includes(opt.id)}
-                      onCheckedChange={(checked) => {
-                        const next = checked
-                          ? [...optionIds, opt.id]
-                          : optionIds.filter((id) => id !== opt.id);
-                        form.setValue("optionIds", next);
-                      }}
-                    />
-                    {opt.name}
-                  </label>
-                ))}
+          {appointment ? (
+            <>
+              <input type="hidden" {...form.register("customerPhone")} />
+              <input type="hidden" {...form.register("customerEmail")} />
+              <input type="hidden" {...form.register("serviceId")} />
+            </>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="customerPhone">WhatsApp</Label>
+                <Input id="customerPhone" {...form.register("customerPhone")} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="customerEmail">E-mail</Label>
+                <Input id="customerEmail" {...form.register("customerEmail")} />
               </div>
             </div>
+          )}
+
+          {appointment ? (
+            <SelectedBooking appointment={appointment} data={data} />
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label>Serviço</Label>
+                <Controller
+                  control={form.control}
+                  name="serviceId"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Serviço" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {data.services.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+
+              {availableOptions.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Adicionais</Label>
+                  <div className="space-y-2 rounded-xl border border-[var(--color-border)] p-3">
+                    {availableOptions.map((opt) => (
+                      <label key={opt.id} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={optionIds.includes(opt.id)}
+                          onCheckedChange={(checked) => {
+                            const next = checked
+                              ? [...optionIds, opt.id]
+                              : optionIds.filter((id) => id !== opt.id);
+                            form.setValue("optionIds", next);
+                          }}
+                        />
+                        {opt.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -387,37 +379,6 @@ export function AppointmentFormDialog({
           )}
 
           <div className="space-y-2">
-            <Label>Status</Label>
-            <Controller
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(
-                      [
-                        "pending_payment",
-                        "confirmed",
-                        "completed",
-                        "cancelled",
-                        "expired",
-                        "no_show",
-                      ] as const
-                    ).map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="notes">Observações</Label>
             <Textarea id="notes" {...form.register("notes")} />
           </div>
@@ -428,5 +389,37 @@ export function AppointmentFormDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SelectedBooking({ appointment, data }: { appointment: Appointment; data: AppData }) {
+  const service = data.services.find((item) => item.id === appointment.serviceId);
+  const services = appointmentServiceNames(appointment.notes, service?.name);
+  const optionNames = data.options
+    .filter((option) => appointment.optionIds.includes(option.id))
+    .map((option) => option.name);
+  const extras = [
+    ...optionNames,
+    ...(appointment.notes ?? "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.includes(":") && !line.startsWith("Serviços:") && line !== "Valor a combinar."),
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label>Serviços</Label>
+        <ul className="text-sm">
+          {services.length > 0 ? services.map((name) => <li key={name}>{name}</li>) : <li>—</li>}
+        </ul>
+      </div>
+      <div className="space-y-1">
+        <Label>Adicionais</Label>
+        <ul className="text-sm">
+          {extras.length > 0 ? extras.map((name) => <li key={name}>{name}</li>) : <li>Nenhum</li>}
+        </ul>
+      </div>
+    </div>
   );
 }

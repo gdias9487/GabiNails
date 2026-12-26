@@ -4,9 +4,11 @@ import {
   loadStudio,
   persistAppointment,
   persistBlockedPeriod,
+  persistCategory,
   persistCustomer,
   persistOption,
   persistService,
+  removeCategory,
   persistSettings,
   removeAppointment,
   removeBlockedPeriod,
@@ -20,6 +22,7 @@ import type {
   BookingDraft,
   Customer,
   Service,
+  ServiceCategory,
   ServiceOption,
   StudioSettings,
 } from "@/types";
@@ -40,6 +43,7 @@ let pullStarted = false;
 function emptyData(): AppData {
   return {
     version: DATA_VERSION,
+    categories: [],
     services: [],
     options: [],
     customers: [],
@@ -102,6 +106,34 @@ export const dataStore = {
     const seed = await resetStudio();
     persist(seed);
     return seed;
+  },
+
+  // Categories
+  listCategories(): ServiceCategory[] {
+    return [...ensureData().categories].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "pt"));
+  },
+
+  async saveCategory(category: ServiceCategory) {
+    revision++;
+    update((data) => {
+      const idx = data.categories.findIndex((item) => item.id === category.id);
+      if (idx >= 0) data.categories[idx] = category;
+      else data.categories.push(category);
+      return data;
+    });
+    await persistCategory(category);
+  },
+
+  async deleteCategory(id: string) {
+    revision++;
+    update((data) => {
+      data.categories = data.categories.filter((item) => item.id !== id);
+      for (const service of data.services) {
+        if (service.categoryId === id) service.categoryId = null;
+      }
+      return data;
+    });
+    await removeCategory(id);
   },
 
   // Services

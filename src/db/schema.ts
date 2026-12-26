@@ -22,6 +22,14 @@ export const appointmentStatus = pgEnum("appointment_status", [
   "no_show",
 ]);
 
+export const serviceCategories = pgTable("service_categories", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const services = pgTable("services", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -29,6 +37,7 @@ export const services = pgTable("services", {
   price: integer("price").notNull(),
   priceOnRequest: boolean("price_on_request").notNull().default(false),
   durationMinutes: integer("duration_minutes").notNull(),
+  categoryId: text("category_id").references(() => serviceCategories.id, { onDelete: "set null" }),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -173,6 +182,7 @@ export const studioSettings = pgTable(
     lunchEnd: text("lunch_end").notNull(),
     cancellationPolicy: text("cancellation_policy").notNull(),
     whatsappMessage: text("whatsapp_message").notNull(),
+    adminPasswordHash: text("admin_password_hash"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [check("studio_settings_singleton", sql`${table.id} = 1`)],

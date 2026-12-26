@@ -28,12 +28,10 @@ function remainingLabel(ms: number) {
 
 function whatsappMessage(draft: PixDraft) {
   return [
-    `Oi, Gabi! Aqui é ${draft.name}. Meu horário é ${whenLabel(draft.date)} às ${draft.time}.`,
-    `WhatsApp: ${draft.phone}`,
-    draft.email ? `E-mail: ${draft.email}` : "",
+    `Oi! Aqui é ${draft.name}. Meu horário é ${whenLabel(draft.date)} às ${draft.time}.`,
     draft.serviceLabel ? `Serviço: ${draft.serviceLabel}` : "",
-    draft.quote ? "O valor do serviço fica a combinar." : "",
-    "Paguei o sinal. Vou enviar o comprovante nesta conversa.",
+    draft.quote ? "O valor fica a combinar comigo." : "",
+    "Paguei o sinal e vou enviar o comprovante nesta conversa.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -134,7 +132,7 @@ export function PagamentoClient() {
             <h1>
               Nenhum pedido <em>aberto.</em>
             </h1>
-            <p>Escolhe o serviço e o horário primeiro. O Pix simulado aparece em seguida.</p>
+            <p>Escolhe o serviço e o horário primeiro. O sinal aparece em seguida.</p>
           </div>
           <Link className="btn" href="/agendar">
             Voltar ao agendamento <ArrowOut />
@@ -151,7 +149,6 @@ export function PagamentoClient() {
     <div className="wrap">
       <div className="booking-flow pay-flow">
         <div className="booking-intro">
-          <p className="eyebrow">Simulação de Pix</p>
           <h1>
             {draft.paidAt ? (
               <>
@@ -159,14 +156,14 @@ export function PagamentoClient() {
               </>
             ) : (
               <>
-                Paga o sinal com <em>Pix.</em>
+                Pagamento do <em>sinal.</em>
               </>
             )}
           </h1>
           <p>
             {draft.paidAt
-              ? `O horário ficou reservado no nome de ${draft.name}. Envia o comprovante no WhatsApp da Gabi. Ela confirma o agendamento depois de receber.`
-              : "O Pix é só o sinal para reservar. O restante fica para o dia do atendimento. Este QR é de mentira: escanear não cobra ninguém. Depois do pagamento, envia o comprovante no WhatsApp da Gabi. Ela confirma o horário manualmente."}
+              ? `O horário ficou reservado no nome de ${draft.name}. Envie o comprovante no meu WhatsApp.`
+              : "A confirmação do agendamento só acontece após o pagamento do sinal, que será abatido no dia do seu atendimento."}
           </p>
         </div>
 
@@ -214,10 +211,9 @@ export function PagamentoClient() {
                 <p className="pay-timer">Aprovado na simulação</p>
                 <p className="booking-total">{money(draft.deposit)}</p>
                 <p className="pay-note">
-                  Envia o comprovante no WhatsApp da Gabi, com o seu nome. Ela confirma o horário
-                  depois de receber.{" "}
+                  Envie o comprovante no meu WhatsApp, com o seu nome.{" "}
                   {draft.quote
-                    ? "O valor do serviço fica a combinar com a Gabi."
+                    ? "O valor do serviço fica a combinar comigo."
                     : `O restante, ${money(Math.max(0, draft.total - draft.deposit))}, fica para o dia.`}
                 </p>
                 <div className="pay-actions">
@@ -237,7 +233,7 @@ export function PagamentoClient() {
             ) : expired ? (
               <>
                 <p className="pay-timer">Código expirado</p>
-                <p className="pay-note">O Pix simulado vale 15 minutos. Gera outro código para continuar.</p>
+                <p className="pay-note">O código do sinal vale 15 minutos. Gera outro para continuar.</p>
                 <button className="btn" type="button" onClick={renew}>
                   Gerar outro código
                 </button>
@@ -253,12 +249,12 @@ export function PagamentoClient() {
                   bgColor="#F8E5D7"
                   fgColor="#530F0E"
                   marginSize={2}
-                  title="QR Code Pix simulado"
+                  title="QR Code do sinal"
                 />
                 <p className="pay-note">Sinal</p>
                 <p className="booking-total">{money(draft.deposit)}</p>
                 <label className="pay-copy">
-                  <span>Pix copia e cola</span>
+                  <span>Código do sinal</span>
                   <textarea className="pay-code" readOnly value={payload} rows={4} />
                 </label>
                 <div className="pay-actions">
