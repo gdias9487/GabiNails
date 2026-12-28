@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowOut, NailArtComplexMark, NailArtMark } from "@/components/site/marks";
-import { bookingDurationMinutes, publicSlotBlocked } from "@/lib/booking-calendar";
+import { appointmentHoldsTime, bookingDurationMinutes, publicDaySlots, publicHoursFor } from "@/lib/booking-calendar";
 import { clearPixDraft, PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
 import { createTxid } from "@/lib/pix-mock";
 import { useAppData } from "@/hooks/use-app-data";
@@ -25,8 +25,6 @@ const MONTHS = [
   "Novembro",
   "Dezembro",
 ];
-
-const SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"];
 
 const CATALOG = [
   { id: "aplicacao", title: "Aplicação em gel", detail: "Extensor tips, no tamanho que você quiser.", price: 170, fallbackGroup: "Gel", fallbackSort: 0 },
@@ -238,22 +236,26 @@ export function BookingForm() {
     return `${item.title}: ${"plus" in item && item.plus ? "+ " : ""}${brl(amount)}`;
   }
 
-  function slotTaken(value: string, forDate = date) {
-    if (!forDate) return false;
-    return publicSlotBlocked(forDate, value, bookingDurationMinutes(picked), studio.blockedPeriods);
-  }
-
-  function slotDisabled(value: string, forDate = date) {
-    if (forDate === todayIso) {
-      const [hour, minute] = value.split(":").map(Number);
-      const now = new Date();
-      if (hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes())) return true;
-    }
-    return slotTaken(value, forDate);
+  function slotsFor(iso: string) {
+    if (!iso) return [];
+    const offered = publicDaySlots({
+      date: iso,
+      durationMinutes: bookingDurationMinutes(picked),
+      slotIntervalMinutes: studio.settings.slotIntervalMinutes,
+      hours: publicHoursFor(iso, studio.settings.schedule, studio.settings.lunchBreak),
+      blocks: studio.blockedPeriods,
+      busy: studio.appointments
+        .filter((item) => appointmentHoldsTime(item.status))
+        .map((item) => ({ startAt: item.startAt, endAt: item.endAt })),
+    });
+    if (iso !== todayIso) return offered;
+    const now = new Date();
+    const current = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return offered.filter((time) => time > current);
   }
 
   function dayClosed(iso: string) {
-    return SLOTS.every((slot) => slotTaken(slot, iso));
+    return slotsFor(iso).length === 0;
   }
 
   function showStep(next: 1 | 2 | 3) {
@@ -297,8 +299,8 @@ export function BookingForm() {
       document.querySelector(".time-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (!time || slotDisabled(time)) {
-      setResult(time ? "Esse horário está fechado. Escolhe outro." : "Escolhe um horário pra continuar.");
+    if (!time || !slotsFor(date).includes(time)) {
+      setResult(time ? "Esse horário não está mais livre. Escolhe outro." : "Escolhe um horário pra continuar.");
       document.querySelector(".slots")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -335,10 +337,10 @@ export function BookingForm() {
   const depositLabel = brl(depositSetting);
 
   useEffect(() => {
-    if (!date || !time || !slotTaken(time)) return;
+    if (!date || !time || slotsFor(date).includes(time)) return;
     setTime("");
-    setResult("Esse horário está fechado. Escolhe outro.");
-  }, [date, time, picked, studio.blockedPeriods]);
+    setResult("Esse horário não está mais livre. Escolhe outro.");
+  }, [date, time, picked, studio.blockedPeriods, studio.appointments, studio.settings]);
 
   useEffect(() => {
     if (termsAccepted) return;
@@ -626,7 +628,7 @@ export function BookingForm() {
                       onClick={() => {
                         setDate(value);
                         setResult("");
-                        if (time && slotDisabled(time, value)) setTime("");
+                        if (time && !slotsFor(value).includes(time)) setTime("");
                       }}
                     >
                       {day}
@@ -637,27 +639,23 @@ export function BookingForm() {
             </div>
             <div className="slots">
               <div className="slot-grid">
-                {SLOTS.map((slot) => {
-                  const disabled = slotDisabled(slot);
-                  return (
-                    <label className="slot" key={slot}>
-                      <input
-                        type="radio"
-                        name="time"
-                        value={slot}
-                        disabled={disabled}
-                        checked={time === slot}
-                        onChange={() => setTime(slot)}
-                      />
-                      <span>{slot}</span>
-                    </label>
-                  );
-                })}
+                {(date ? slotsFor(date) : []).map((slot) => (
+                  <label className="slot" key={slot}>
+                    <input
+                      type="radio"
+                      name="time"
+                      value={slot}
+                      checked={time === slot}
+                      onChange={() => setTime(slot)}
+                    />
+                    <span>{slot}</span>
+                  </label>
+                ))}
               </div>
               <p className="tz-note">
-                {date && SLOTS.every((slot) => slotTaken(slot))
+                {date && slotsFor(date).length === 0
                   ? "Esse dia está fechado. Escolhe outro."
-                  : "Horários no fuso de Recife (horário de Brasília)."}
+                  : "Os horários seguem a agenda. Depois de um atendimento, o próximo começa quando ele termina. Fuso de Recife."}
               </p>
             </div>
           </div>

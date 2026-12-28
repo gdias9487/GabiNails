@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMinutesRecife, bookingDurationMinutes, depositCalendarEvent, publicSlotBlocked, recifeDateTime } from "@/lib/booking-calendar";
+import { addMinutesRecife, bookingDurationMinutes, depositCalendarEvent, publicDaySlots, publicSlotBlocked, recifeDateTime } from "@/lib/booking-calendar";
 import type { BlockedPeriod } from "@/types";
 
 describe("depositCalendarEvent", () => {
@@ -71,5 +71,62 @@ describe("publicSlotBlocked", () => {
     expect(publicSlotBlocked("2026-12-22", "14:30", 90, [weekly])).toBe(false);
     expect(publicSlotBlocked("2026-12-28", "14:30", 90, [weekly])).toBe(true);
     expect(publicSlotBlocked("2027-01-04", "14:30", 90, [weekly])).toBe(false);
+  });
+});
+
+describe("publicDaySlots", () => {
+  const hours = { open: true, openTime: "09:00", closeTime: "18:00", lunch: { enabled: false, startTime: "12:00", endTime: "13:00" } };
+
+  it("usa a grade da prestadora quando o dia ainda está livre", () => {
+    const slots = publicDaySlots({
+      date: "2026-12-22",
+      durationMinutes: 105,
+      slotIntervalMinutes: 90,
+      hours,
+      blocks: [],
+      busy: [],
+    });
+    expect(slots).toEqual(["09:00", "10:30", "12:00", "13:30", "15:00"]);
+  });
+
+  it("abre o próximo horário no fim do serviço já marcado", () => {
+    const slots = publicDaySlots({
+      date: "2026-12-22",
+      durationMinutes: 60,
+      slotIntervalMinutes: 90,
+      hours,
+      blocks: [],
+      busy: [
+        { startAt: "2026-12-22T09:00:00-03:00", endAt: "2026-12-22T10:45:00-03:00" },
+        { startAt: "2026-12-22T10:45:00-03:00", endAt: "2026-12-22T11:45:00-03:00" },
+      ],
+    });
+    expect(slots[0]).toBe("11:45");
+    expect(slots).toContain("12:00");
+    expect(slots).not.toContain("09:00");
+    expect(slots).not.toContain("10:30");
+  });
+
+  it("pula o almoço e um dia fechado", () => {
+    const withLunch = publicDaySlots({
+      date: "2026-12-22",
+      durationMinutes: 60,
+      slotIntervalMinutes: 90,
+      hours: { ...hours, lunch: { enabled: true, startTime: "12:00", endTime: "13:00" } },
+      blocks: [],
+      busy: [{ startAt: "2026-12-22T09:00:00-03:00", endAt: "2026-12-22T11:30:00-03:00" }],
+    });
+    expect(withLunch[0]).toBe("13:30");
+    expect(withLunch).not.toContain("12:00");
+    expect(
+      publicDaySlots({
+        date: "2026-12-22",
+        durationMinutes: 60,
+        slotIntervalMinutes: 90,
+        hours: { ...hours, open: false },
+        blocks: [],
+        busy: [],
+      }),
+    ).toEqual([]);
   });
 });

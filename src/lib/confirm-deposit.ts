@@ -2,13 +2,15 @@
 
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { appointmentHistory, appointments, blockedPeriods, customers, services, studioSettings } from "@/db/schema";
+import { appointmentHistory, appointments, blockedPeriods, customers, daySchedules, services, studioSettings } from "@/db/schema";
 import {
   addMinutesRecife,
+  appointmentHoldsTime,
   bookingDurationMinutes,
   isBlockFrequency,
   isPublicSlot,
-  publicSlotBlocked,
+  publicDaySlots,
+  publicHoursFor,
   PUBLIC_SERVICE_TITLES,
   recifeDateTime,
 } from "@/lib/booking-calendar";
@@ -103,7 +105,16 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
     .limit(1);
   if (existing) return { ok: true as const };
 
-  const [settings] = await db.select({ depositAmount: studioSettings.depositAmount }).from(studioSettings).limit(1);
+  const [settings] = await db
+    .select({
+      depositAmount: studioSettings.depositAmount,
+      slotIntervalMinutes: studioSettings.slotIntervalMinutes,
+      lunchEnabled: studioSettings.lunchEnabled,
+      lunchStart: studioSettings.lunchStart,
+      lunchEnd: studioSettings.lunchEnd,
+    })
+    .from(studioSettings)
+    .limit(1);
   const catalog = await db.select().from(services);
   const names = draft.services.map((id) => PUBLIC_SERVICE_TITLES[id]).filter(Boolean);
   const quoted = names.some((name) => findServiceByName(catalog, name)?.priceOnRequest ?? false);
@@ -126,8 +137,31 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
         }
       : undefined,
   }));
-  if (publicSlotBlocked(draft.date, draft.time, minutes, blocks)) {
-    return fail("Esse horário está fechado. Escolhe outro.");
+  const [scheduleRows, appointmentRows] = await Promise.all([
+    db.select().from(daySchedules),
+    db
+      .select({ startAt: appointments.startAt, endAt: appointments.endAt, status: appointments.status })
+      .from(appointments),
+  ]);
+  const offered = publicDaySlots({
+    date: draft.date,
+    durationMinutes: minutes,
+    slotIntervalMinutes: settings?.slotIntervalMinutes ?? 30,
+    hours: publicHoursFor(draft.date, scheduleRows, {
+      enabled: settings?.lunchEnabled ?? false,
+      startTime: settings?.lunchStart ?? "12:00",
+      endTime: settings?.lunchEnd ?? "13:00",
+    }),
+    blocks,
+    busy: appointmentRows
+      .filter((row) => appointmentHoldsTime(row.status))
+      .map((row) => ({
+        startAt: row.startAt instanceof Date ? row.startAt.toISOString() : new Date(row.startAt).toISOString(),
+        endAt: row.endAt instanceof Date ? row.endAt.toISOString() : new Date(row.endAt).toISOString(),
+      })),
+  });
+  if (!offered.includes(draft.time)) {
+    return fail("Esse horário não está mais livre. Escolhe outro.");
   }
 
   try {

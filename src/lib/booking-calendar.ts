@@ -20,8 +20,6 @@ export const PUBLIC_SERVICE_TITLES: Record<string, string> = {
   "art-complex": "Nail art complexa",
 };
 
-export const PUBLIC_SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"] as const;
-
 export function bookingDurationMinutes(serviceId: string | string[] | null | undefined) {
   const ids = (Array.isArray(serviceId) ? serviceId : serviceId ? [serviceId] : []).filter(Boolean);
   if (ids.length === 0) return 90;
@@ -29,7 +27,100 @@ export function bookingDurationMinutes(serviceId: string | string[] | null | und
 }
 
 export function isPublicSlot(time: string) {
-  return (PUBLIC_SLOTS as readonly string[]).includes(time);
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
+const OCCUPYING_APPOINTMENTS = new Set(["pending_payment", "confirmed", "completed"]);
+
+export function appointmentHoldsTime(status: string) {
+  return OCCUPYING_APPOINTMENTS.has(status);
+}
+
+export type PublicBusy = { startAt: string; endAt: string };
+
+export type PublicDayHours = {
+  open: boolean;
+  openTime: string;
+  closeTime: string;
+  lunch?: { enabled: boolean; startTime: string; endTime: string } | null;
+};
+
+export function publicHoursFor(
+  date: string,
+  schedule: Array<{ dayOfWeek: number; open: boolean; openTime: string; closeTime: string }>,
+  lunch?: PublicDayHours["lunch"],
+): PublicDayHours {
+  const weekday = new Date(`${date}T12:00:00-03:00`).getUTCDay();
+  const day = schedule.find((item) => item.dayOfWeek === weekday);
+  if (day) return { open: day.open, openTime: day.openTime, closeTime: day.closeTime, lunch };
+  if (weekday === 0) return { open: false, openTime: "09:00", closeTime: "18:00", lunch };
+  if (weekday === 6) return { open: true, openTime: "09:00", closeTime: "14:00", lunch };
+  return { open: true, openTime: "09:00", closeTime: "18:00", lunch };
+}
+
+/**
+ * Grade da prestadora: abertura + intervalo configurado.
+ * Se um atendimento ou bloqueio termina fora dessa grade, esse fim também vira horário.
+ */
+export function publicDaySlots(input: {
+  date: string;
+  durationMinutes: number;
+  slotIntervalMinutes: number;
+  hours: PublicDayHours;
+  blocks: BlockedPeriod[];
+  busy: PublicBusy[];
+}): string[] {
+  if (!input.hours.open || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return [];
+  const duration = Math.max(0, input.durationMinutes) * 60_000;
+  if (duration <= 0) return [];
+  const open = recifeStamp(input.date, input.hours.openTime);
+  const close = recifeStamp(input.date, input.hours.closeTime);
+  if (Number.isNaN(open) || Number.isNaN(close) || close <= open) return [];
+
+  const stepMinutes = Math.floor(input.slotIntervalMinutes);
+  const step = (stepMinutes > 0 ? stepMinutes : 30) * 60_000;
+  const lunch = input.hours.lunch;
+  const busy = mergeIntervals([
+    ...input.blocks.flatMap((block) => blockIntervals(block, input.date)),
+    ...input.busy.map((item) => ({ start: new Date(item.startAt).getTime(), end: new Date(item.endAt).getTime() })),
+    ...(lunch?.enabled
+      ? [{ start: recifeStamp(input.date, lunch.startTime), end: recifeStamp(input.date, lunch.endTime) }]
+      : []),
+  ]);
+
+  const candidates = new Set<number>();
+  for (let start = open; start + duration <= close; start += step) candidates.add(start);
+  const freed = [
+    ...input.blocks.flatMap((block) => blockIntervals(block, input.date)),
+    ...input.busy.map((item) => ({ start: new Date(item.startAt).getTime(), end: new Date(item.endAt).getTime() })),
+  ];
+  for (const item of freed) {
+    if (item.end >= open && item.end + duration <= close) candidates.add(item.end);
+  }
+
+  return [...candidates]
+    .filter((start) => start >= open && start + duration <= close)
+    .filter((start) => !busy.some((item) => start < item.end && start + duration > item.start))
+    .sort((a, b) => a - b)
+    .map((start) => recifeClock(new Date(start).toISOString()));
+}
+
+function recifeStamp(date: string, time: string) {
+  if (!/^\d{2}:\d{2}$/.test(time)) return Number.NaN;
+  return new Date(`${date}T${time}:00-03:00`).getTime();
+}
+
+function mergeIntervals(intervals: Array<{ start: number; end: number }>) {
+  const sorted = intervals
+    .filter((item) => Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start)
+    .sort((a, b) => a.start - b.start);
+  const merged: Array<{ start: number; end: number }> = [];
+  for (const item of sorted) {
+    const last = merged[merged.length - 1];
+    if (!last || item.start > last.end) merged.push({ start: item.start, end: item.end });
+    else last.end = Math.max(last.end, item.end);
+  }
+  return merged;
 }
 
 export function recifeDateTime(date: string, time: string) {
