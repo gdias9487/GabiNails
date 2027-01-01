@@ -1672,6 +1672,14 @@ html {
   z-index: 2;
 }
 
+.site:has(.booking-page) > .header {
+  z-index: 6;
+}
+
+.site:has(.booking-page):has(.terms-modal) > .booking-page {
+  z-index: 8;
+}
+
 .site .gallery-grid img[data-photo="gallery3"],
 .site .gallery-grid img[data-photo="gallery4"] {
   object-position: center 22%;
