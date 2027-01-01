@@ -1953,16 +1953,16 @@ body:has(.site) { margin: 0; }
 }
 
 html:has(.studio-app) {
-  --admin-bg: #dcc2b4;
-  --admin-surface: #e8d4c8;
-  --admin-inset: #f3e7df;
-  --admin-line: #c9afa2;
-  --admin-bordo: #6e1f28;
-  --admin-bordo-dark: #4e1219;
-  --admin-rose: #b78388;
-  --admin-text: #3a2321;
-  --admin-muted: #6b5550;
-  --admin-on-dark: #f8f1ec;
+  --admin-bg: #30150e;
+  --admin-surface: #f8e5d7;
+  --admin-inset: #f8e5d7;
+  --admin-line: #6b4e3a;
+  --admin-bordo: #530f0e;
+  --admin-bordo-dark: #30150e;
+  --admin-rose: #f3a0aa;
+  --admin-text: #30150e;
+  --admin-muted: #6b4e3a;
+  --admin-on-dark: #f8e5d7;
   --color-background: var(--admin-bg);
   --color-foreground: var(--admin-text);
   --color-muted: var(--admin-surface);
@@ -1977,23 +1977,73 @@ html:has(.studio-app) {
   --color-accent-soft: var(--admin-surface);
   --color-danger: var(--admin-bordo);
 }
+.studio-app,
+.studio:has(.studio-gate) {
+  position: relative;
+  isolation: isolate;
+  background-color: #30150e;
+  background-image: url("/leopard-print.jpg");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+}
+.studio-app::before,
+.studio:has(.studio-gate)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(48, 21, 14, 0.85) 0%,
+    rgba(48, 21, 14, 0.5) 40%,
+    rgba(48, 21, 14, 0.1) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
 .studio-app {
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--admin-bg);
   color: var(--admin-text);
 }
-.studio-app h1 {
+.studio-app > .studio-stage,
+.studio-app > .studio-side-top,
+.studio:has(.studio-gate) > * {
+  position: relative;
+  z-index: 1;
+}
+.studio-app h1,
+.studio-app h1.font-display {
   margin: 0;
   font-size: clamp(2.2rem, 4vw, 2.75rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1;
-  color: var(--admin-bordo);
+  color: #f8e5d7;
+}
+.studio:has(.studio-gate) h1 {
+  color: #f8e5d7;
+}
+.studio-stage > main h1 + p,
+.studio-app header > p,
+.studio-stage > main > .animate-fade-in > p,
+.studio:has(.studio-gate) .studio-gate p {
+  color: #f8e5d7;
+}
+.studio-app nav[aria-label="Seções de configuração"] a {
+  color: #f8e5d7 !important;
+}
+.studio-app nav[aria-label="Seções de configuração"] a:hover {
+  color: #f3a0aa !important;
+}
+.studio-app nav[aria-label="Seções de configuração"] a[aria-current="page"] {
+  color: #530f0e !important;
+  background: #f8e5d7 !important;
 }
 .studio-app h1.font-display {
   font-weight: 700;
+  color: #f8e5d7;
 }
 .studio-app :is(a, button).inline-flex {
   border-radius: 14px;
@@ -2001,6 +2051,27 @@ html:has(.studio-app) {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+.studio-app a.inline-flex {
+  color: var(--admin-text) !important;
+}
+.studio-app a.inline-flex.bg-\[var\(--color-primary\)\] {
+  color: var(--admin-on-dark) !important;
+}
+.studio-app [role="tab"] {
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--admin-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+}
+.studio-app [role="tab"][aria-selected="true"] {
+  background: var(--admin-bordo);
+  color: var(--admin-on-dark);
+  text-decoration: none;
 }
 .studio-app button.rounded-full {
   border-radius: 999px;
@@ -2059,6 +2130,8 @@ html:has(.studio-app) [role="dialog"] .block-composer textarea {
   color: var(--admin-bordo-dark);
 }
 .studio-side {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -2193,7 +2266,7 @@ html:has(.studio-app) [role="dialog"] .block-composer textarea {
     align-items: center;
     gap: 12px;
     padding: 16px 16px 0;
-    background: var(--admin-bg);
+    background: transparent;
   }
   .studio-side-top button {
     display: grid;
@@ -2219,5 +2292,700 @@ html:has(.studio-app) [role="dialog"] .block-composer textarea {
   }
   .studio-stage > main {
     padding: 20px 16px 48px;
+  }
+}
+.studio-app .agenda-time {
+  min-width: 7.5rem;
+}
+.studio-app .settings-card {
+  border: 1px solid #530f0e;
+  border-radius: 16px;
+  background: #f8e5d7;
+  box-shadow: 6px 6px 0 #f3a0aa;
+}
+.studio-app .settings-card :is(input, textarea) {
+  background: var(--admin-surface);
+}
+.studio-app .catalog-panel {
+  border: 1px solid #530f0e;
+  border-radius: 16px;
+  background: #f8e5d7;
+  padding: 1.1rem 1.15rem 1.2rem;
+  box-shadow: 6px 6px 0 #f3a0aa;
+}
+.studio-app .catalog-category,
+.studio-app .catalog-service-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-surface);
+  padding: 0.9rem 0.85rem;
+}
+.studio-app .catalog-service-card {
+  display: block;
+}
+.studio-app .catalog-grip {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-top: 0.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-muted);
+  cursor: grab;
+}
+.studio-app .catalog-grip:focus-visible {
+  outline: 2px solid var(--admin-bordo);
+  outline-offset: 2px;
+}
+.studio-app .catalog-preview-kicker {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.studio-app .catalog-preview-title {
+  margin: 0.35rem 0 0;
+  color: var(--admin-bordo);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.studio-app .catalog-preview-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 1rem;
+}
+.studio-app .catalog-preview-group {
+  display: grid;
+  gap: 8px;
+}
+.studio-app .catalog-preview-group-name {
+  margin: 0;
+  color: #6b4e3a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.studio-app .catalog-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #6b4e3a40;
+  background: #f8e5d7;
+  color: #30150e;
+  font-size: 15px;
+  font-weight: 600;
+}
+.studio-app .catalog-preview-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  accent-color: #530f0e;
+}
+.studio-app .catalog-preview-copy {
+  flex: 1;
+  min-width: 0;
+}
+.studio-app .catalog-preview-copy small {
+  display: block;
+  margin-top: 2px;
+  color: #6b4e3a;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.studio-app .catalog-preview-copy .pick-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.studio-app .catalog-preview-price {
+  margin-left: auto;
+  white-space: nowrap;
+}
+html:has(.studio-app) .catalog-drawer {
+  left: auto !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: min(100%, 28rem) !important;
+  max-width: none !important;
+  max-height: none !important;
+  height: 100dvh !important;
+  translate: none !important;
+  transform: none !important;
+  border-radius: 0 !important;
+  overflow-y: auto;
+}
+.studio-app .catalog-icon-btn {
+  color: var(--admin-bordo);
+}
+html:has(.studio-app) .client-drawer {
+  left: auto !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: min(100vw, 520px) !important;
+  max-width: none !important;
+  max-height: none !important;
+  height: 100dvh !important;
+  translate: none !important;
+  transform: none !important;
+  border-radius: 0 !important;
+  overflow-y: auto;
+  transition: transform 240ms ease, opacity 240ms ease;
+}
+.studio-app .customer-table tbody tr.customer-row {
+  cursor: pointer;
+  transition: background-color 220ms ease;
+}
+.studio-app .customer-table tbody tr.customer-row:hover,
+.studio-app .customer-table tbody tr.customer-row:focus-visible {
+  background: var(--admin-inset);
+}
+.studio-app .customer-avatar,
+html:has(.studio-app) .customer-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 999px;
+  background: #530f0e;
+  color: #f8e5d7;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.studio-app .customer-avatar-lg,
+html:has(.studio-app) .customer-avatar-lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 0.95rem;
+}
+.studio-app a.customer-whatsapp {
+  border-color: #530f0e;
+  color: #530f0e;
+  background: #f8e5d7;
+}
+.studio-app .customer-card {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-surface);
+  padding: 0.9rem;
+  text-align: left;
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+.studio-app .customer-card:hover,
+.studio-app .customer-card:focus-visible {
+  border-color: var(--admin-bordo);
+  background: var(--admin-inset);
+}
+html:has(.studio-app) .customer-stat {
+  border: 1px solid #6b4e3a;
+  border-radius: 12px;
+  background: #f8e5d7;
+  padding: 0.7rem 0.6rem;
+}
+html:has(.studio-app) .customer-stat p {
+  margin: 0;
+  color: #530f0e;
+  font-weight: 700;
+}
+html:has(.studio-app) .customer-stat span {
+  color: #6b4e3a;
+  font-size: 0.72rem;
+}
+html:has(.studio-app) .customer-next-card {
+  border: 1px solid #f3a0aa;
+  border-radius: 14px;
+  background: #f3a0aa33;
+  padding: 0.95rem 1rem;
+}
+html:has(.studio-app) .customer-timeline {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  list-style: none;
+}
+html:has(.studio-app) .customer-timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.28rem;
+  width: 1px;
+  background: #6b4e3a;
+}
+html:has(.studio-app) .customer-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0 0 1rem;
+}
+html:has(.studio-app) .customer-timeline-dot {
+  position: absolute;
+  top: 0.4rem;
+  left: -0.95rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #530f0e;
+}
+@media (max-width: 767px) {
+  html:has(.studio-app) .client-drawer {
+    width: 100% !important;
+  }
+}
+.studio-app .agenda-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.studio-app .agenda-date-field {
+  position: relative;
+  display: inline-flex;
+  height: 40px;
+  min-width: 8.5rem;
+  align-items: center;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--admin-inset);
+  padding: 0 12px;
+  font-size: 0.875rem;
+}
+.studio-app .agenda-date-field input {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.studio-app .agenda-grid-head strong {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.studio-app .agenda-search {
+  position: relative;
+  width: min(100%, 320px);
+  flex: 0 1 320px;
+}
+.studio-app .agenda-segmented {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--admin-inset);
+  padding: 3px;
+}
+.studio-app .agenda-segmented button {
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  padding: 0 12px;
+  color: var(--admin-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.studio-app .agenda-segmented button[aria-selected="true"] {
+  background: var(--admin-bordo);
+  color: var(--admin-on-dark);
+}
+.studio-app .agenda-block-table th,
+.studio-app .agenda-block-table td {
+  padding-right: 1.25rem;
+  white-space: nowrap;
+}
+.studio-app .agenda-block-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.studio-app .agenda-block-chip.is-active {
+  background: #8c4541;
+  color: #f8e5d7;
+}
+.studio-app .agenda-block-chip.is-future {
+  background: #f3a0aa;
+  color: #530f0e;
+}
+.studio-app .agenda-block-chip.is-ended {
+  background: #ece8e4;
+  color: #6b4e3a;
+}
+.studio-app .agenda-block-table td:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .studio-app .bloqueios-table {
+    font-size: 0.68rem;
+  }
+  .studio-app .bloqueios-table th,
+  .studio-app .bloqueios-table td {
+    padding: 0.55rem 0.25rem 0.55rem 0;
+  }
+  .studio-app .bloqueios-table .catalog-icon-btn {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+@media (max-width: 767px) {
+  .studio-app .agenda-block-table {
+    font-size: 0.75rem;
+  }
+  .studio-app .agenda-block-table th,
+  .studio-app .agenda-block-table td {
+    padding: 0.7rem 0.4rem 0.7rem 0;
+  }
+  .studio-app .agenda-block-table td:first-child {
+    white-space: normal;
+  }
+}
+.studio-app .agenda-calendar {
+  display: grid;
+  gap: 10px;
+}
+.studio-app .agenda-calendar-scroll {
+  overflow: auto;
+  max-height: min(72dvh, 780px);
+}
+.studio-app .agenda-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-app .agenda-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #30150e;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.studio-app .agenda-legend svg {
+  width: 12px;
+  height: 12px;
+}
+.studio-app .agenda-legend .is-confirmed { background: #e5f0dc; box-shadow: inset 3px 0 0 #6f9a62; }
+.studio-app .agenda-legend .is-pending { background: #f8edd4; box-shadow: inset 3px 0 0 #c9a24a; }
+.studio-app .agenda-legend .is-cancelled { background: #f6e0e0; box-shadow: inset 3px 0 0 #c46b6b; }
+.studio-app .agenda-legend .is-absent { background: #ece8e4; box-shadow: inset 3px 0 0 #8a817a; }
+.studio-app .agenda-legend .is-block {
+  background: #8c4541;
+  box-shadow: inset 4px 0 0 #530f0e;
+  color: #f8e5d7;
+}
+.studio-app .agenda-legend .is-block:hover {
+  background: #9a524e;
+}
+.studio-app .agenda-legend .is-lunch { background: #f4ebe3; box-shadow: inset 3px 0 0 #b08978; }
+.studio-app .agenda-legend .is-closed {
+  background: repeating-linear-gradient(-45deg, #f8e5d7, #f8e5d7 4px, #e7cfc0 4px, #e7cfc0 8px);
+}
+.studio-app .agenda-legend .is-free {
+  border: 1px solid #6b4e3a;
+  background: #f8e5d7;
+}
+.studio-app .agenda-grid {
+  display: grid;
+  min-width: 640px;
+  gap: 0;
+}
+.studio-app .agenda-grid.is-day {
+  min-width: 0;
+}
+.studio-app .agenda-span-band {
+  position: sticky;
+  top: var(--agenda-head-h, 3.6rem);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  align-self: stretch;
+  margin: 0 3px 6px;
+  overflow: hidden;
+  border-left: 4px solid #530f0e;
+  border-radius: 8px;
+  background: #8c4541;
+  padding: 5px 8px;
+  color: #f8e5d7;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-app .agenda-span-band:hover {
+  background: #9a524e;
+}
+.studio-app .agenda-span-gutter,
+.studio-app .agenda-span-slot {
+  position: sticky;
+  top: var(--agenda-head-h, 3.6rem);
+  z-index: 4;
+  background: #f8e5d7;
+}
+.studio-app .agenda-span-band svg,
+.studio-app .agenda-grid-head.is-allday em svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.studio-app .agenda-grid-corner,
+.studio-app .agenda-grid-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #f8e5d7;
+}
+.studio-app .agenda-grid-head {
+  padding: 0.45rem 0.35rem 0.55rem;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.studio-app .agenda-grid-head strong {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.studio-app .agenda-grid-head em {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #6b4e3a;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-app .agenda-grid-head.is-today {
+  color: var(--admin-bordo);
+  font-weight: 700;
+}
+.studio-app .agenda-grid-head.is-allday {
+  background: #8c4541;
+  color: #f8e5d7;
+}
+.studio-app .agenda-grid-head.is-allday em {
+  color: #f8e5d7;
+}
+.studio-app .agenda-grid-hours,
+.studio-app .agenda-grid-col {
+  position: relative;
+  border-top: 1px solid var(--admin-line);
+}
+.studio-app .agenda-grid-hours span {
+  position: absolute;
+  right: 0.4rem;
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+}
+.studio-app .agenda-grid-col {
+  border-left: 1px solid var(--admin-line);
+  background: #f8e5d7;
+}
+.studio-app .agenda-grid-col.is-today {
+  box-shadow: inset 0 0 0 1px rgba(110, 31, 40, 0.28);
+}
+.studio-app .agenda-grid-col.is-allday {
+  background: #8c4541;
+}
+.studio-app .agenda-grid-col.is-allday .agenda-hour-line {
+  border-top-color: rgba(248, 229, 215, 0.28);
+}
+.studio-app .agenda-grid-col.is-allday .agenda-now {
+  border-top-color: #f8e5d7;
+}
+.studio-app .agenda-hour-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(201, 175, 162, 0.55);
+  pointer-events: none;
+}
+.studio-app .agenda-free-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 0;
+  background: transparent;
+}
+.studio-app .agenda-free-slot:hover,
+.studio-app .agenda-free-slot:focus-visible {
+  background: rgba(110, 31, 40, 0.06);
+}
+.studio-app .agenda-event,
+.studio-app .agenda-block-event {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  overflow: hidden;
+  border: 0;
+  border-left: 4px solid transparent;
+  border-radius: 8px;
+  padding: 4px 6px 4px 7px;
+  text-align: left;
+  font-size: 0.72rem;
+  z-index: 2;
+}
+.studio-app .agenda-event {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #30150e;
+}
+.studio-app .agenda-event-time {
+  color: #6b4e3a;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.studio-app .agenda-event strong,
+.studio-app .agenda-event-service,
+.studio-app .agenda-event-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-app .agenda-event strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.studio-app .agenda-grid:not(.is-day) .agenda-event strong {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.studio-app .agenda-event-service {
+  color: #6b4e3a;
+}
+.studio-app .agenda-event-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.studio-app .agenda-event-status svg,
+.studio-app .agenda-block-event svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.studio-app .agenda-event.is-compact .agenda-event-service,
+.studio-app .agenda-event.is-compact .agenda-event-status {
+  display: none;
+}
+.studio-app .agenda-event.is-confirmed,
+.studio-app .agenda-event.is-completed {
+  background: #e5f0dc;
+  border-left-color: #6f9a62;
+}
+.studio-app .agenda-event.is-pending_payment,
+.studio-app .agenda-event.is-expired {
+  background: #f8edd4;
+  border-left-color: #c9a24a;
+}
+.studio-app .agenda-event.is-cancelled {
+  background: #f6e0e0;
+  border-left-color: #c46b6b;
+}
+.studio-app .agenda-event.is-no_show {
+  background: #ece8e4;
+  border-left-color: #8a817a;
+}
+.studio-app .agenda-block-event {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #30150e;
+}
+.studio-app .agenda-block-event.is-manual {
+  background: #8c4541;
+  border-left-color: #530f0e;
+  color: #f8e5d7;
+}
+.studio-app .agenda-block-event.is-manual:hover {
+  background: #9a524e;
+}
+.studio-app .agenda-block-event.is-lunch {
+  background: #f4ebe3;
+  border-left-color: #b08978;
+}
+.studio-app .agenda-allday-shade {
+  position: absolute;
+  inset: 0;
+  background: #8c4541;
+  pointer-events: none;
+}
+.studio-app .agenda-closed,
+.studio-app .agenda-closed-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(-45deg, #f8e5d7, #f8e5d7 5px, #e7cfc0 5px, #e7cfc0 10px);
+}
+.studio-app .agenda-closed {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6b4e3a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.studio-app .agenda-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  border-top: 2px solid #530f0e;
+}
+@media (max-width: 767px) {
+  .studio-app .agenda-event strong {
+    font-size: 0.84rem;
+  }
+  .studio-app .agenda-legend li {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 767px) {
+  html:has(.studio-app) .catalog-drawer {
+    width: 100% !important;
+  }
+  .studio-app .catalog-category {
+    flex-wrap: wrap;
+  }
+  .studio-app .catalog-category-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }

@@ -1,6 +1,6 @@
 # GabiNails
 
-Protótipo funcional de agendamento para **Gabi Barros Nails**, com área pública para clientes e painel administrativo. Dados mockados em `localStorage`, prontos para evolução com API + PostgreSQL.
+Agendamento da **Gabi Barros Nails**, com o site público e o painel da profissional. Os dados ficam no Postgres.
 
 ## Requisitos
 
@@ -31,7 +31,7 @@ npm run build
 
 ## Painel administrativo
 
-Acesse `/admin` diretamente — nesta versão do protótipo **não há login** (e-mail/senha desabilitados). A autenticação real pode ser adicionada depois.
+O painel fica em `/admin` e pede a senha da profissional.
 
 ## Estrutura do projeto
 
@@ -42,7 +42,7 @@ src/
 │   ├── admin/            # Shell, agenda, formulários do painel
 │   ├── booking/          # (fluxo embutido em /agendar)
 │   └── ui/               # Componentes estilo shadcn/ui
-├── data/seed.ts          # Dados iniciais do protótipo
+├── data/seed.ts          # Valores padrão quando a configuração ainda não existe
 ├── hooks/                # useAppData, auth, pricing
 ├── lib/
 │   ├── availability/     # Regras de horários + testes Vitest
@@ -63,12 +63,12 @@ src/
 - Fluxo de agendamento em 6 etapas (serviço → adicionais → data/hora → dados → revisão → Pix)
 - Resumo de preço/duração em tempo real
 - Disponibilidade considerando duração, buffer, almoço, bloqueios e agendamentos
-- Pix simulado com QR Code, copia e cola, cronômetro e botões de aprovação/cancelamento/expiração
+- Pix da Efí, com copia e cola e confirmação do pagamento
 - Tela de confirmação com ICS e WhatsApp
 
 ### Painel administrativo
 
-- Login fictício (desabilitado nesta versão — acesso direto ao painel)
+- Acesso com senha
 - Resumo do dia e indicadores
 - Agenda (dia / semana / lista)
 - Criar, editar, confirmar, concluir, no-show e cancelar agendamentos
@@ -76,33 +76,11 @@ src/
 - CRUD de serviços e adicionais
 - Lista de clientes com histórico
 - Configurações da agenda (refletidas na área pública)
-- Restaurar dados iniciais do protótipo
-- Notificações simuladas (toast)
+- Avisos na tela depois de salvar
 
 ### Persistência
 
-Tudo é salvo no `localStorage` via `dataStore` (`src/lib/repositories/data-store.ts`). Recarregar a página mantém os dados.
-
-## Limitações do protótipo
-
-- Sem Supabase / banco real
-- Sem Mercado Pago / Pix real
-- Sem WhatsApp API / e-mail real
-- Sem autenticação real
-- Sem webhooks ou reembolso
-- Agenda sem biblioteca de calendário externa (visão própria)
-- Conflitos de edição concorrente não se aplicam (single-browser)
-
-## Como substituir os mocks por uma API
-
-1. Manter os tipos em `src/types`.
-2. Trocar `dataStore` por implementações HTTP (ex.: `fetch('/api/appointments')`) preservando a mesma interface pública.
-3. Mover regras de disponibilidade (`src/lib/availability`) para o backend, reutilizando os testes.
-4. Persistência: PostgreSQL (tabelas `services`, `service_options`, `customers`, `appointments`, `blocked_periods`, `settings`).
-5. Pagamentos: criar reserva `pending_payment`, integrar Mercado Pago Pix e webhook para `confirmed` / `expired`.
-6. Auth: substituir sessão fictícia por cookies/JWT (ex.: NextAuth ou Supabase Auth).
-
-O ponto único de troca recomendado é `src/lib/repositories/data-store.ts`.
+Os cadastros ficam no Postgres. O painel lê e grava pelo `dataStore` em `src/lib/repositories/data-store.ts`.
 
 ## Identidade visual
 
@@ -110,6 +88,5 @@ Nome do negócio: **Gabi Barros Nails**. Cores, tipografia e textos de marca fic
 
 ## Decisões de simplificação
 
-- Formulário de agendamento público vive em uma página client (`/agendar`) com etapas locais, em vez de rotas por step.
-- Buffer do serviço é aplicado ao final dos agendamentos existentes na geração de slots.
-- Datas dos mocks de ocupação são relativas a “hoje/amanhã” para o protótipo permanecer demonstrável em qualquer dia.
+- O formulário público vive em `/agendar`.
+- O serviço precisa terminar dentro da faixa do dia.

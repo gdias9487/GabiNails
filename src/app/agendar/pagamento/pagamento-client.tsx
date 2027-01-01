@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowOut } from "@/components/site/marks";
-import { confirmDepositPayment } from "@/lib/confirm-deposit";
+import { confirmDepositPayment, createDepositCharge } from "@/lib/confirm-deposit";
 import { readPixDraft, writePixDraft, PIX_TTL_MS, type PixDraft } from "@/lib/booking-draft";
-import { buildMockPixPayload, createTxid } from "@/lib/pix-mock";
 
 const WHATSAPP = "5581995303343";
 
@@ -30,8 +29,7 @@ function whatsappMessage(draft: PixDraft) {
   return [
     `Oi! Aqui é ${draft.name}. Meu horário é ${whenLabel(draft.date)} às ${draft.time}.`,
     draft.serviceLabel ? `Serviço: ${draft.serviceLabel}` : "",
-    draft.quote ? "O valor fica a combinar comigo." : "",
-    "Paguei o sinal e vou enviar o comprovante nesta conversa.",
+    "Paguei o sinal e o horário já está confirmado.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -42,8 +40,8 @@ export function PagamentoClient() {
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const creating = useRef(false);
 
   useEffect(() => {
     setDraft(readPixDraft());
@@ -56,21 +54,14 @@ export function PagamentoClient() {
     return () => window.clearInterval(timer);
   }, [draft]);
 
-  const payload = useMemo(
-    () => (draft ? buildMockPixPayload(draft.deposit, draft.txid) : ""),
-    [draft],
-  );
+  const payload = draft?.pixCopy ?? "";
 
-  function save(next: PixDraft) {
-    writePixDraft(next);
-    setDraft(next);
-  }
-
-  async function approve() {
-    if (!draft || draft.paidAt || now >= draft.expiresAt || saving) return;
-    setSaving(true);
-    setError("");
-    const result = await confirmDepositPayment({
+  useEffect(() => {
+    if (!draft || draft.paidAt || draft.pixCopy || Date.now() >= draft.expiresAt) return;
+    if (creating.current) return;
+    creating.current = true;
+    let cancelled = false;
+    void createDepositCharge({
       service: draft.service,
       services: draft.services?.length ? draft.services : draft.service ? [draft.service] : [],
       serviceLabel: draft.serviceLabel,
@@ -84,25 +75,70 @@ export function PagamentoClient() {
       email: draft.email,
       note: draft.note,
       txid: draft.txid,
+    }).then((result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      save({
+        ...draft,
+        txid: result.txid,
+        pixCopy: result.pixCopy,
+        deposit: result.deposit,
+        expiresAt: result.expiresAt,
+      });
+    }).finally(() => {
+      creating.current = false;
     });
-    setSaving(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    save({ ...draft, paidAt: Date.now() });
+    return () => {
+      cancelled = true;
+      creating.current = false;
+    };
+  }, [draft]);
+
+  useEffect(() => {
+    if (!draft?.pixCopy || draft.paidAt) return;
+    const timer = window.setInterval(() => {
+      void confirmDepositPayment({
+        service: draft.service,
+        services: draft.services?.length ? draft.services : draft.service ? [draft.service] : [],
+        serviceLabel: draft.serviceLabel,
+        levelLabel: "",
+        lines: draft.lines,
+        total: draft.total,
+        date: draft.date,
+        time: draft.time,
+        name: draft.name,
+        phone: draft.phone,
+        email: draft.email,
+        note: draft.note,
+        txid: draft.txid,
+      }).then((result) => {
+        if (result.ok) save({ ...draft, paidAt: Date.now() });
+      });
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [draft]);
+
+  function save(next: PixDraft) {
+    writePixDraft(next);
+    setDraft(next);
   }
 
   function renew() {
     if (!draft) return;
     save({
       ...draft,
-      txid: createTxid(),
+      txid: "",
+      pixCopy: "",
       expiresAt: Date.now() + PIX_TTL_MS,
       paidAt: null,
     });
     setNow(Date.now());
     setCopied(false);
+    setError("");
+    creating.current = false;
   }
 
   async function copyCode() {
@@ -152,7 +188,7 @@ export function PagamentoClient() {
           <h1>
             {draft.paidAt ? (
               <>
-                Sinal <em>simulado.</em>
+                Sinal <em>recebido.</em>
               </>
             ) : (
               <>
@@ -162,7 +198,7 @@ export function PagamentoClient() {
           </h1>
           <p>
             {draft.paidAt
-              ? `O horário ficou reservado no nome de ${draft.name}. Envie o comprovante no meu WhatsApp.`
+              ? `O horário ficou confirmado no nome de ${draft.name}.`
               : "A confirmação do agendamento só acontece após o pagamento do sinal, que será abatido no dia do seu atendimento."}
           </p>
         </div>
@@ -208,10 +244,9 @@ export function PagamentoClient() {
           <div className="pay-card">
             {draft.paidAt ? (
               <>
-                <p className="pay-timer">Aprovado na simulação</p>
+                <p className="pay-timer">Pagamento confirmado</p>
                 <p className="booking-total">{money(draft.deposit)}</p>
                 <p className="pay-note">
-                  Envie o comprovante no meu WhatsApp, com o seu nome.{" "}
                   {draft.quote
                     ? "O valor do serviço fica a combinar comigo."
                     : `O restante, ${money(Math.max(0, draft.total - draft.deposit))}, fica para o dia.`}
@@ -223,7 +258,7 @@ export function PagamentoClient() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Enviar comprovante no WhatsApp <ArrowOut />
+                    Falar no WhatsApp <ArrowOut />
                   </a>
                   <Link className="btn btn-line" href="/">
                     Voltar ao início
@@ -243,14 +278,18 @@ export function PagamentoClient() {
                 <p className="pay-timer" aria-live="polite">
                   Expira em {remainingLabel(left)}
                 </p>
-                <QRCodeSVG
-                  value={payload}
-                  size={196}
-                  bgColor="#F8E5D7"
-                  fgColor="#530F0E"
-                  marginSize={2}
-                  title="QR Code do sinal"
-                />
+                {payload ? (
+                  <QRCodeSVG
+                    value={payload}
+                    size={196}
+                    bgColor="#F8E5D7"
+                    fgColor="#530F0E"
+                    marginSize={2}
+                    title="QR Code do sinal"
+                  />
+                ) : error ? null : (
+                  <p className="pay-note">Gerando o Pix do sinal…</p>
+                )}
                 <p className="pay-note">Sinal</p>
                 <p className="booking-total">{money(draft.deposit)}</p>
                 <label className="pay-copy">
@@ -258,12 +297,10 @@ export function PagamentoClient() {
                   <textarea className="pay-code" readOnly value={payload} rows={4} />
                 </label>
                 <div className="pay-actions">
-                  <button className="btn btn-line" type="button" onClick={copyCode}>
+                  <button className="btn btn-line" type="button" onClick={copyCode} disabled={!payload}>
                     {copied ? "Código copiado" : "Copiar código"}
                   </button>
-                  <button className="btn" type="button" onClick={approve} disabled={saving}>
-                    {saving ? "Confirmando o sinal…" : "Simular pagamento aprovado"}
-                  </button>
+                  <p className="pay-note">Assim que o Pix cair, o horário fica confirmado.</p>
                 </div>
                 {error ? (
                   <p className="pay-note" role="alert">

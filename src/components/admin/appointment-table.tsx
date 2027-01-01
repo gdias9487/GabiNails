@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { formatAppointmentAmount, formatTime } from "@/lib/formatters";
 import type { AppData, Appointment, AppointmentStatus } from "@/types";
 
@@ -15,7 +16,7 @@ const PILL: Record<AppointmentStatus, { label: string; className: string; Icon: 
   pending_payment: { label: "Pendente", className: "bg-[#E7C27A] text-[#3A2321]", Icon: Clock },
   expired: { label: "Expirado", className: "bg-[#E7C27A] text-[#3A2321]", Icon: Clock },
   cancelled: { label: "Cancelado", className: "bg-[#D98C8C] text-[#3A2321]", Icon: CircleX },
-  no_show: { label: "Ausente", className: "bg-[#B9A7B0] text-[#3A2321]", Icon: CircleMinus },
+  no_show: { label: "Ausente", className: "bg-[#C8C2BC] text-[#3A2321]", Icon: CircleMinus },
 };
 
 export function AppointmentStatusPill({ status }: { status: AppointmentStatus }) {
@@ -34,12 +35,14 @@ export function AppointmentTable({
   data,
   onOpen,
   onEdit,
+  onConfirm,
   showDate = false,
 }: {
   appointments: Appointment[];
   data: AppData;
   onOpen?: (appointment: Appointment) => void;
   onEdit?: (appointment: Appointment) => void;
+  onConfirm?: (appointment: Appointment) => void;
   showDate?: boolean;
 }) {
   return (
@@ -75,6 +78,12 @@ export function AppointmentTable({
                 </td>
                 {onOpen ? (
                   <td className="px-2 py-4 text-right">
+                    <div className="flex items-center justify-end gap-2">
+                    {onConfirm && apt.status === "pending_payment" ? (
+                      <Button size="sm" onClick={() => onConfirm(apt)}>
+                        Confirmar
+                      </Button>
+                    ) : null}
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         type="button"
@@ -90,6 +99,7 @@ export function AppointmentTable({
                         ) : null}
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    </div>
                   </td>
                 ) : null}
               </tr>

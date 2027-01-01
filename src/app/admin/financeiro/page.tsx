@@ -32,11 +32,11 @@ const PRESETS: { id: PeriodPreset; label: string }[] = [
 ];
 
 const CLOSED = new Set(["cancelled", "no_show", "expired"]);
-const BORDO = "#6e1f28";
+const BORDO = "#530f0e";
 const PINK = "#f3a0aa";
-const ROSE = "#b78388";
-const MUTED = "#6b5550";
-const LINE = "#c9afa2";
+const ROSE = "#f3a0aa";
+const MUTED = "#6b4e3a";
+const LINE = "#6b4e3a";
 const CREAM = "#f8e5d7";
 
 function isOpen(appointment: Appointment) {
@@ -145,7 +145,7 @@ function tipStyle() {
     background: CREAM,
     border: `1px solid ${LINE}`,
     borderRadius: 12,
-    color: "#3a2321",
+    color: "#30150e",
     fontSize: 12,
     boxShadow: "4px 4px 0 rgba(110, 31, 40, 0.12)",
   };
@@ -239,11 +239,11 @@ export default function FinanceiroPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display">Financeiro</h1>
-        <p className="mt-2 text-sm text-[#6B5550]">
+        <p className="mt-2 text-sm text-[#f8e5d7]">
           Soma dos horários que ainda estão na agenda. Cancelados, ausentes e expirados ficam de fora.
         </p>
         <div className="mt-4 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-1 rounded-xl bg-white p-1 shadow-[0_1px_2px_rgba(48,21,14,0.04)]">
+          <div className="flex flex-wrap gap-1 rounded-xl bg-[#f8e5d7] p-1 shadow-[0_1px_2px_rgba(48,21,14,0.04)]">
             {PRESETS.map((item) => (
               <button
                 key={item.id}
@@ -251,8 +251,8 @@ export default function FinanceiroPage() {
                 aria-pressed={preset === item.id}
                 className={
                   preset === item.id
-                    ? "rounded-lg bg-[#6e1f28] px-3 py-1.5 text-xs font-medium text-[#f8f1ec]"
-                    : "rounded-lg px-3 py-1.5 text-xs font-medium text-[#6B5550]"
+                    ? "rounded-lg bg-[#530f0e] px-3 py-1.5 text-xs font-medium text-[#f8e5d7]"
+                    : "rounded-lg px-3 py-1.5 text-xs font-medium text-[#6b4e3a]"
                 }
                 onClick={() => {
                   if (item.id === "custom" && (!startDate || !endDate)) {
@@ -269,47 +269,47 @@ export default function FinanceiroPage() {
           </div>
           {preset === "custom" ? (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs font-medium text-[#6B5550]">
+              <label className="text-xs font-medium text-[#f8e5d7]">
                 De
                 <input
                   type="date"
                   value={startDate}
                   max={endDate || undefined}
-                  className="mt-1 block rounded-lg border border-[#c9afa2] bg-white px-3 py-2 text-sm text-[#3A2321]"
+                  className="mt-1 block rounded-lg border border-[#6b4e3a] bg-[#f8e5d7] px-3 py-2 text-sm text-[#30150e]"
                   onChange={(event) => setStartDate(event.target.value)}
                 />
               </label>
-              <label className="text-xs font-medium text-[#6B5550]">
+              <label className="text-xs font-medium text-[#f8e5d7]">
                 Até
                 <input
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
-                  className="mt-1 block rounded-lg border border-[#c9afa2] bg-white px-3 py-2 text-sm text-[#3A2321]"
+                  className="mt-1 block rounded-lg border border-[#6b4e3a] bg-[#f8e5d7] px-3 py-2 text-sm text-[#30150e]"
                   onChange={(event) => setEndDate(event.target.value)}
                 />
               </label>
             </div>
           ) : null}
-          <p className="text-sm text-[#6B5550]">{period.label}</p>
+          <p className="text-sm text-[#f8e5d7]">{period.label}</p>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="rounded-2xl bg-white px-5 py-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)]">
-            <p className="text-sm text-[#6B5550]">{card.label}</p>
-            <p className="mt-2 font-display text-3xl leading-none text-[#3A2321]">{card.value}</p>
+          <article key={card.label} className="rounded-2xl bg-[#f8e5d7] px-5 py-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)]">
+            <p className="text-sm text-[#6b4e3a]">{card.label}</p>
+            <p className="mt-2 font-display text-3xl leading-none text-[#30150e]">{card.value}</p>
           </article>
         ))}
       </div>
 
-      <section className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
+      <section className="rounded-2xl bg-[#f8e5d7] p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl text-[#3A2321]">Sinais e serviços</h2>
-            <p className="text-sm text-[#6B5550]">{period.label}, pelo dia do horário.</p>
+            <h2 className="font-display text-2xl text-[#30150e]">Sinais e serviços</h2>
+            <p className="text-sm text-[#6b4e3a]">{period.label}, pelo dia do horário.</p>
           </div>
-          <div className="flex gap-4 text-xs font-medium text-[#6B5550]">
+          <div className="flex gap-4 text-xs font-medium text-[#6b4e3a]">
             <span className="inline-flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-full" style={{ background: BORDO }} />
               Serviços
@@ -377,11 +377,11 @@ export default function FinanceiroPage() {
       </section>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
-          <h2 className="font-display text-2xl text-[#3A2321]">Por serviço</h2>
-          <p className="mb-3 text-sm text-[#6B5550]">Quanto cada serviço soma na agenda aberta.</p>
+        <section className="rounded-2xl bg-[#f8e5d7] p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
+          <h2 className="font-display text-2xl text-[#30150e]">Por serviço</h2>
+          <p className="mb-3 text-sm text-[#6b4e3a]">Quanto cada serviço soma na agenda aberta.</p>
           {byService.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[#6B5550]">Ainda não há horários para desenhar.</p>
+            <p className="py-10 text-center text-sm text-[#6b4e3a]">Ainda não há horários para desenhar.</p>
           ) : ready ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -407,11 +407,11 @@ export default function FinanceiroPage() {
           ) : null}
         </section>
 
-        <section className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
-          <h2 className="font-display text-2xl text-[#3A2321]">O que já entrou</h2>
-          <p className="mb-3 text-sm text-[#6B5550]">Sinal guardado e o que ainda chega no atendimento.</p>
+        <section className="rounded-2xl bg-[#f8e5d7] p-4 shadow-[0_1px_2px_rgba(48,21,14,0.04)] sm:p-5">
+          <h2 className="font-display text-2xl text-[#30150e]">O que já entrou</h2>
+          <p className="mb-3 text-sm text-[#6b4e3a]">Sinal guardado e o que ainda chega no atendimento.</p>
           {split.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[#6B5550]">Ainda não há valor para dividir.</p>
+            <p className="py-10 text-center text-sm text-[#6b4e3a]">Ainda não há valor para dividir.</p>
           ) : (
             <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto]">
               <div className="relative h-56">
@@ -440,19 +440,19 @@ export default function FinanceiroPage() {
                 ) : null}
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
                   <div className="text-center">
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#6B5550]">Total</p>
-                    <p className="font-display text-2xl leading-none text-[#3A2321]">{formatCurrency(totals.total)}</p>
+                    <p className="text-xs uppercase tracking-[0.14em] text-[#6b4e3a]">Total</p>
+                    <p className="font-display text-2xl leading-none text-[#30150e]">{formatCurrency(totals.total)}</p>
                   </div>
                 </div>
               </div>
               <ul className="space-y-3 sm:min-w-40">
                 {split.map((item) => (
                   <li key={item.name}>
-                    <p className="flex items-center gap-2 text-sm text-[#6B5550]">
+                    <p className="flex items-center gap-2 text-sm text-[#6b4e3a]">
                       <i className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
                       {item.name}
                     </p>
-                    <p className="mt-1 font-display text-xl text-[#3A2321]">{formatCurrency(item.value)}</p>
+                    <p className="mt-1 font-display text-xl text-[#30150e]">{formatCurrency(item.value)}</p>
                   </li>
                 ))}
               </ul>

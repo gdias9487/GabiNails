@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addMonths, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlignLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
+import { AlignLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppData } from "@/hooks/use-app-data";
 import { dataStore } from "@/lib/repositories/data-store";
@@ -35,11 +35,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatDateShort, formatDateTime, formatTime } from "@/lib/formatters";
 import { generateId } from "@/lib/utils";
 import { blockFormSchema, type BlockFormValues } from "@/schemas";
 import { EmptyState } from "@/components/ui-states";
-import { BRAND } from "@/lib/brand";
+import { addDateKey, recifeClock, recifeDateKey } from "@/lib/studio-time";
 import { cn } from "@/lib/utils";
 import type { BlockedPeriod, BlockFrequency } from "@/types";
 
@@ -135,13 +134,47 @@ function ToggleChip({
   );
 }
 
-function allDayLabel(block: BlockedPeriod) {
-  const start = formatDateShort(block.startAt);
-  const last = new Date(block.endAt);
-  last.setDate(last.getDate() - 1);
-  const end = formatDateShort(last);
-  if (start === end) return `${start} · Dia inteiro`;
-  return `${start} → ${end} · Dia inteiro`;
+function formatDateBR(dateKey: string) {
+  const [year, month, day] = dateKey.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function inclusiveEndKey(block: BlockedPeriod) {
+  const endKey = recifeDateKey(block.endAt);
+  if (block.allDay && recifeClock(block.endAt) === "00:00") return addDateKey(endKey, -1);
+  return endKey;
+}
+
+function blockEndKey(block: BlockedPeriod) {
+  if (block.recurrence && !block.recurrence.until) return "";
+  return block.recurrence?.until || inclusiveEndKey(block);
+}
+
+function blockStatus(block: BlockedPeriod, todayKey: string) {
+  const startKey = recifeDateKey(block.startAt);
+  const endKey = blockEndKey(block);
+  if (startKey > todayKey) return "futuro" as const;
+  if (endKey && endKey < todayKey) return "encerrado" as const;
+  return "ativo" as const;
+}
+
+function formFromBlock(block: BlockedPeriod): BlockFormValues {
+  const startDate = recifeDateKey(block.startAt);
+  const allDay = Boolean(block.allDay);
+  const endDate = block.recurrence ? startDate : inclusiveEndKey(block);
+  return {
+    startDate,
+    startTime: allDay ? "09:00" : recifeClock(block.startAt),
+    endDate,
+    endTime: allDay ? "10:00" : recifeClock(block.endAt),
+    reason: block.reason,
+    notes: block.notes ?? "",
+    repeat: Boolean(block.recurrence),
+    forever: Boolean(block.recurrence && !block.recurrence.until),
+    allDay,
+    frequency: block.recurrence?.frequency ?? "weekly",
+    untilDate: block.recurrence?.until || localDateKey(addMonths(new Date(`${startDate}T12:00:00`), 3)),
+  };
 }
 
 function Picker({
@@ -292,8 +325,11 @@ function parseKey(dateKey: string) {
 
 export default function BloqueiosPage() {
   const data = useAppData();
+  const todayKey = recifeDateKey();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<BlockedPeriod | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"todos" | "ativos" | "futuros">("todos");
 
   const form = useForm<BlockFormValues>({
     resolver: zodResolver(blockFormSchema),
@@ -325,6 +361,38 @@ export default function BloqueiosPage() {
   const blocks = [...data.blockedPeriods].sort(
     (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
   );
+  const counts = useMemo(() => {
+    const tally = { todos: blocks.length, ativos: 0, futuros: 0 };
+    for (const block of blocks) {
+      const status = blockStatus(block, todayKey);
+      if (status === "ativo") tally.ativos += 1;
+      if (status === "futuro") tally.futuros += 1;
+    }
+    return tally;
+  }, [blocks, todayKey]);
+  const visible = blocks.filter((block) => {
+    const status = blockStatus(block, todayKey);
+    if (statusFilter === "ativos") return status === "ativo";
+    if (statusFilter === "futuros") return status === "futuro";
+    return true;
+  });
+  const filters = [
+    { id: "todos" as const, label: "Todos", count: counts.todos },
+    { id: "ativos" as const, label: "Ativos", count: counts.ativos },
+    { id: "futuros" as const, label: "Futuros", count: counts.futuros },
+  ];
+
+  function openNew() {
+    setEditing(null);
+    form.reset(blankBlock());
+    setOpen(true);
+  }
+
+  function openEdit(block: BlockedPeriod) {
+    setEditing(block);
+    form.reset(formFromBlock(block));
+    setOpen(true);
+  }
 
   const onSubmit = async (values: BlockFormValues) => {
     const endKey = values.allDay
@@ -333,11 +401,12 @@ export default function BloqueiosPage() {
         ? values.startDate
         : values.endDate;
     const block: BlockedPeriod = {
-      id: generateId("blk"),
+      id: editing?.id ?? generateId("blk"),
       startAt: new Date(`${values.startDate}T${values.allDay ? "00:00" : values.startTime}:00`).toISOString(),
       endAt: new Date(`${endKey}T${values.allDay ? "00:00" : values.endTime}:00`).toISOString(),
       reason: values.reason,
       notes: values.notes || undefined,
+      googleEventId: editing?.googleEventId,
       allDay: values.allDay || undefined,
       recurrence: values.repeat
         ? {
@@ -348,8 +417,15 @@ export default function BloqueiosPage() {
     };
     try {
       await dataStore.saveBlockedPeriod(block);
-      toast.success(block.recurrence ? "Bloqueio recorrente criado" : "Bloqueio criado");
+      toast.success(
+        editing
+          ? "Bloqueio atualizado"
+          : block.recurrence
+            ? "Bloqueio recorrente criado"
+            : "Bloqueio criado",
+      );
       setOpen(false);
+      setEditing(null);
       form.reset(blankBlock());
     } catch (error) {
       toast.error(error instanceof Error && error.message.startsWith("Google Agenda") ? error.message : "Não consegui salvar o bloqueio no banco.");
@@ -367,12 +443,7 @@ export default function BloqueiosPage() {
             Impedem novos agendamentos. Pode ser um horário, o dia inteiro, ou a mesma folga toda semana — inclusive para sempre. Com a agenda do Google ligada, o bloqueio aparece lá também.
           </p>
         </div>
-        <Button
-          onClick={() => {
-            form.reset(blankBlock());
-            setOpen(true);
-          }}
-        >
+        <Button onClick={openNew}>
           <Plus className="h-4 w-4" />
           Novo bloqueio
         </Button>
@@ -381,57 +452,110 @@ export default function BloqueiosPage() {
       {blocks.length === 0 ? (
         <EmptyState title="Nenhum bloqueio" />
       ) : (
-        <ul className="space-y-2">
-          {blocks.map((b) => (
-            <li
-              key={b.id}
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3",
-                BRAND.statusColors.blocked.bg,
-                BRAND.statusColors.blocked.border
-              )}
-            >
-              <div>
-                <p className={cn("font-medium", BRAND.statusColors.blocked.text)}>
-                  {b.reason}
-                </p>
-                <p className="text-sm text-[var(--color-muted-foreground)]">
-                  {b.allDay
-                    ? b.recurrence
-                      ? "Dia inteiro"
-                      : allDayLabel(b)
-                    : b.recurrence
-                      ? `${formatTime(b.startAt)} → ${formatTime(b.endAt)}`
-                      : `${formatDateTime(b.startAt)} → ${formatDateTime(b.endAt)}`}
-                </p>
-                {b.recurrence ? (
-                  <p className="text-sm text-[var(--color-muted-foreground)]">
-                    {recurrenceSummary(b)}
-                  </p>
-                ) : null}
-                {b.notes && (
-                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    {b.notes}
-                  </p>
+        <section className="catalog-panel">
+          <div className="flex flex-wrap gap-2">
+            {filters.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={statusFilter === item.id}
+                onClick={() => setStatusFilter(item.id)}
+                className={cn(
+                  "inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium",
+                  statusFilter === item.id ? "bg-[#6E1F28] text-[#F8F1EC]" : "bg-[#F3E7DF] text-[#3A2321]",
                 )}
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setDeleteId(b.id)}
-                aria-label="Excluir bloqueio"
               >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </li>
-          ))}
-        </ul>
+                {item.label}
+                <span className="text-xs">{item.count}</span>
+              </button>
+            ))}
+          </div>
+          {visible.length === 0 ? (
+            <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
+              {statusFilter === "ativos"
+                ? "Nenhum bloqueio ativo."
+                : statusFilter === "futuros"
+                  ? "Nenhum bloqueio futuro."
+                  : "Nenhum bloqueio."}
+            </p>
+          ) : (
+            <div className="ui-table-wrap mt-4">
+              <table className="ui-table agenda-block-table bloqueios-table">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Data início</th>
+                    <th>Data fim</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((block) => {
+                    const status = blockStatus(block, todayKey);
+                    const endKey = blockEndKey(block);
+                    return (
+                      <tr key={block.id}>
+                        <td>
+                          <p className="font-medium">{block.reason}</p>
+                          {block.recurrence ? (
+                            <p className="text-xs text-[var(--color-muted-foreground)]">{recurrenceSummary(block)}</p>
+                          ) : null}
+                        </td>
+                        <td>{formatDateBR(recifeDateKey(block.startAt))}</td>
+                        <td>{endKey ? formatDateBR(endKey) : "Sem fim"}</td>
+                        <td>
+                          <span
+                            className={cn(
+                              "agenda-block-chip",
+                              status === "ativo" ? "is-active" : status === "futuro" ? "is-future" : "is-ended",
+                            )}
+                          >
+                            {status === "ativo" ? "Ativo" : status === "futuro" ? "Futuro" : "Encerrado"}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="catalog-icon-btn"
+                              aria-label={`Editar ${block.reason}`}
+                              onClick={() => openEdit(block)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="catalog-icon-btn"
+                              aria-label={`Excluir ${block.reason}`}
+                              onClick={() => setDeleteId(block.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setEditing(null);
+        }}
+      >
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle className="sr-only">Novo bloqueio</DialogTitle>
+            <DialogTitle className="sr-only">{editing ? "Editar bloqueio" : "Novo bloqueio"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={form.handleSubmit(onSubmit)} className="block-composer space-y-5">
             <div>

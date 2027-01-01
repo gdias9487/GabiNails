@@ -184,6 +184,33 @@ describe("getAvailableSlots", () => {
     expect(slots).toHaveLength(0);
   });
 
+  it("respeita duas faixas no mesmo dia", () => {
+    const slots = getAvailableSlots({
+      date: mon,
+      durationMinutes: 60,
+      schedule: weekdaySchedule.map((day) =>
+        day.dayOfWeek === 1
+          ? {
+              ...day,
+              ranges: [
+                { startTime: "09:00", endTime: "12:00" },
+                { startTime: "14:00", endTime: "18:00" },
+              ],
+            }
+          : day,
+      ),
+      lunchBreak: { enabled: false, startTime: "12:00", endTime: "13:00" },
+      blockedPeriods: [],
+      appointments: [],
+      slotIntervalMinutes: 30,
+      now,
+    });
+    expect(slots.some((slot) => slot.label === "11:00")).toBe(true);
+    expect(slots.some((slot) => slot.label === "12:00")).toBe(false);
+    expect(slots.some((slot) => slot.label === "13:30")).toBe(false);
+    expect(slots.some((slot) => slot.label === "14:00")).toBe(true);
+  });
+
   it("ignora cancelados e no_show na ocupação", () => {
     const cancelled = apt(atDay(mon, 10), atDay(mon, 11), "cancelled");
     const noShow = apt(atDay(mon, 11), atDay(mon, 12), "no_show");

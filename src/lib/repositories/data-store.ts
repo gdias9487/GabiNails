@@ -12,10 +12,8 @@ import {
   persistSettings,
   removeAppointment,
   removeBlockedPeriod,
-  resetStudio,
 } from "@/lib/repositories/studio-db";
 import type {
-  AdminSession,
   AppData,
   Appointment,
   BlockedPeriod,
@@ -99,13 +97,6 @@ export const dataStore = {
     void this.pullFromServer().catch(() => {
       pullStarted = false;
     });
-  },
-
-  async resetToSeed(): Promise<AppData> {
-    revision++;
-    const seed = await resetStudio();
-    persist(seed);
-    return seed;
   },
 
   // Categories
@@ -376,26 +367,6 @@ export const dataStore = {
       return data;
     });
     await persistSettings(settings);
-  },
-
-  // Auth (fake)
-  getSession(): AdminSession | null {
-    return localStore.get<AdminSession>(storageKeys.session);
-  },
-
-  login(email: string, password: string): { ok: boolean; error?: string } {
-    if (email === "admin@bellanails.com" && password === "123456") {
-      localStore.set(storageKeys.session, {
-        email,
-        loggedInAt: new Date().toISOString(),
-      } satisfies AdminSession);
-      return { ok: true };
-    }
-    return { ok: false, error: "E-mail ou senha inválidos" };
-  },
-
-  logout(): void {
-    localStore.remove(storageKeys.session);
   },
 
   // Booking draft

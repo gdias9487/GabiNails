@@ -21,6 +21,7 @@ export type PixDraft = {
   email: string;
   note: string;
   txid: string;
+  pixCopy?: string;
   expiresAt: number;
   paidAt: number | null;
 };
@@ -31,7 +32,8 @@ export function readPixDraft(): PixDraft | null {
   if (!raw) return null;
   try {
     const draft = JSON.parse(raw) as PixDraft;
-    if (!draft || typeof draft.total !== "number" || !draft.txid) return null;
+    if (!draft || typeof draft.total !== "number") return null;
+    if (typeof draft.txid !== "string") draft.txid = "";
     if (typeof draft.deposit !== "number") draft.deposit = draft.total;
     return draft;
   } catch {
@@ -41,6 +43,11 @@ export function readPixDraft(): PixDraft | null {
 
 export function writePixDraft(draft: PixDraft) {
   sessionStorage.setItem(PIX_DRAFT_KEY, JSON.stringify(draft));
+}
+
+export function createTxid() {
+  const raw = (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(16).slice(2)).replace(/-/g, "");
+  return `GABI${raw.slice(0, 28).toUpperCase()}`;
 }
 
 export function clearPixDraft() {

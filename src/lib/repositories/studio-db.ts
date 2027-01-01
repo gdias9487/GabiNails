@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { DATA_VERSION, createSeedData, defaultSettings } from "@/data/seed";
+import { DATA_VERSION, defaultSettings } from "@/data/seed";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createCalendarEvent, deleteCalendarBlock, googleCalendarConfigured, upsertCalendarBlock } from "@/lib/google-calendar";
 import { getDb } from "@/db";
@@ -11,6 +11,7 @@ import {
   appointments,
   blockedPeriods,
   customers,
+  dayScheduleRanges,
   daySchedules,
   serviceCategories,
   serviceOptionServices,
@@ -18,6 +19,7 @@ import {
   services,
   studioSettings,
 } from "@/db/schema";
+import { attachScheduleRanges, DEFAULT_CLOSED_BOOKINGS_MESSAGE, formatLunchDays, normalizeSchedule, parseLunchDays } from "@/lib/schedule-ranges";
 import type {
   AppData,
   Appointment,
@@ -45,7 +47,7 @@ function when(value: string) {
 
 export async function loadStudio(): Promise<AppData> {
   const db = getDb();
-  const [categoryRows, serviceRows, optionRows, linkRows, customerRows, appointmentRows, optionLinkRows, historyRows, blockRows, settingsRows, scheduleRows] =
+  const [categoryRows, serviceRows, optionRows, linkRows, customerRows, appointmentRows, optionLinkRows, historyRows, blockRows, settingsRows, scheduleRows, rangeRows] =
     await Promise.all([
       db.select().from(serviceCategories),
       db.select().from(services),
@@ -58,6 +60,7 @@ export async function loadStudio(): Promise<AppData> {
       db.select().from(blockedPeriods),
       db.select().from(studioSettings),
       db.select().from(daySchedules),
+      db.select().from(dayScheduleRanges),
     ]);
 
   const servicesByOption = new Map<string, string[]>();
@@ -102,25 +105,31 @@ export async function loadStudio(): Promise<AppData> {
         availableDaysAhead: settingsRow.availableDaysAhead,
         minAdvanceHours: settingsRow.minAdvanceHours,
         slotIntervalMinutes: settingsRow.slotIntervalMinutes,
-        schedule: scheduleRows
-          .sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-          .map((day) => ({
-            dayOfWeek: day.dayOfWeek,
-            open: day.open,
-            openTime: day.openTime,
-            closeTime: day.closeTime,
-          })),
+        schedule: attachScheduleRanges(
+          scheduleRows.sort((a, b) => a.dayOfWeek - b.dayOfWeek),
+          rangeRows,
+        ).map((day) => ({
+          dayOfWeek: day.dayOfWeek,
+          open: day.open,
+          openTime: day.openTime,
+          closeTime: day.closeTime,
+          ranges: day.ranges,
+        })),
         lunchBreak: {
           enabled: settingsRow.lunchEnabled,
           startTime: settingsRow.lunchStart,
           endTime: settingsRow.lunchEnd,
+          days: parseLunchDays(settingsRow.lunchDays),
         },
+        bookingsClosed: settingsRow.bookingsClosed,
+        closedBookingsMessage: settingsRow.closedBookingsMessage || DEFAULT_CLOSED_BOOKINGS_MESSAGE,
         cancellationPolicy: settingsRow.cancellationPolicy,
         whatsappMessage: settingsRow.whatsappMessage,
       }
     : defaultSettings;
 
   if (settings.schedule.length === 0) settings.schedule = defaultSettings.schedule;
+  else settings.schedule = normalizeSchedule(settings.schedule);
 
   return {
     version: DATA_VERSION,
@@ -452,6 +461,9 @@ export async function persistSettings(settings: StudioSettings) {
     lunchEnabled: settings.lunchBreak.enabled,
     lunchStart: settings.lunchBreak.startTime,
     lunchEnd: settings.lunchBreak.endTime,
+    lunchDays: formatLunchDays(settings.lunchBreak.days),
+    bookingsClosed: Boolean(settings.bookingsClosed),
+    closedBookingsMessage: settings.closedBookingsMessage?.trim() || DEFAULT_CLOSED_BOOKINGS_MESSAGE,
     cancellationPolicy: settings.cancellationPolicy,
     whatsappMessage: settings.whatsappMessage,
     updatedAt: new Date(),
@@ -460,47 +472,26 @@ export async function persistSettings(settings: StudioSettings) {
     target: studioSettings.id,
     set: values,
   });
+  const schedule = normalizeSchedule(settings.schedule);
   await db.delete(daySchedules);
   await db.insert(daySchedules).values(
-    settings.schedule.map((day) => ({
+    schedule.map((day) => ({
       dayOfWeek: day.dayOfWeek,
       open: day.open,
       openTime: day.openTime,
       closeTime: day.closeTime,
     })),
   );
-}
-
-export async function replaceStudio(data: AppData) {
-  await requireAdmin();
-  const db = getDb();
-  await db.delete(appointmentHistory);
-  await db.delete(appointmentOptions);
-  await db.delete(appointments);
-  await db.delete(serviceOptionServices);
-  const existingBlocks = await db.select({ googleEventId: blockedPeriods.googleEventId }).from(blockedPeriods);
-  for (const row of existingBlocks) {
-    if (row.googleEventId) await deleteCalendarBlock(row.googleEventId);
-  }
-  await db.delete(blockedPeriods);
-  await db.delete(customers);
-  await db.delete(serviceOptions);
-  await db.delete(services);
-  await db.delete(serviceCategories);
-  for (const category of data.categories) await persistCategory(category);
-  for (const service of data.services) await persistService(service);
-  for (const option of data.options) await persistOption(option);
-  for (const customer of data.customers) await persistCustomer(customer);
-  for (const appointment of data.appointments) await persistAppointment(appointment);
-  for (const block of data.blockedPeriods) await persistBlockedPeriod(block, { syncCalendar: false });
-  await persistSettings(data.settings);
-}
-
-export async function resetStudio(): Promise<AppData> {
-  await requireAdmin();
-  const seed = createSeedData();
-  await replaceStudio(seed);
-  return seed;
+  const ranges = schedule.flatMap((day) =>
+    (day.ranges ?? []).map((range, index) => ({
+      id: `range_${day.dayOfWeek}_${index}`,
+      dayOfWeek: day.dayOfWeek,
+      startTime: range.startTime,
+      endTime: range.endTime,
+      sortOrder: index,
+    })),
+  );
+  if (ranges.length > 0) await db.insert(dayScheduleRanges).values(ranges);
 }
 
 function toCategory(row: typeof serviceCategories.$inferSelect): ServiceCategory {

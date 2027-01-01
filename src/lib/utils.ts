@@ -50,6 +50,16 @@ export function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+export function localPhoneDigits(value: string): string {
+  const digits = onlyDigits(value);
+  if (digits.startsWith("55") && digits.length >= 12) return digits.slice(2);
+  return digits;
+}
+
+export function formatCustomerPhone(value: string): string {
+  return formatPhoneBR(localPhoneDigits(value)) || value;
+}
+
 export function formatPhoneBR(value: string): string {
   const digits = onlyDigits(value).slice(0, 11);
   if (digits.length <= 2) return digits.length ? `(${digits}` : "";

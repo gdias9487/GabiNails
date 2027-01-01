@@ -1,15 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { MessageCircle, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AppointmentStatusPill } from "@/components/admin/appointment-table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,16 +15,24 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/status-badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { dataStore } from "@/lib/repositories/data-store";
 import {
   appointmentServiceNames,
   formatAppointmentAmount,
   formatCurrency,
   formatDateShort,
+  formatDuration,
   formatTime,
 } from "@/lib/formatters";
-import { formatPhoneBR, onlyDigits, whatsappUrl } from "@/lib/utils";
+import { recifeClock, recifeDateKey } from "@/lib/studio-time";
+import { formatCustomerPhone, whatsappUrl } from "@/lib/utils";
 import type { Appointment, AppointmentHistoryEntry, AppData } from "@/types";
 
 interface Props {
@@ -39,6 +41,16 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: (apt: Appointment) => void;
+  onConfirm?: (apt: Appointment) => void;
+}
+
+function paymentLabel(appointment: Appointment) {
+  if (appointment.status === "pending_payment") return "Sinal pendente";
+  if (appointment.status === "confirmed" || appointment.status === "completed") return "Sinal recebido";
+  if (appointment.status === "expired") return "Pagamento expirado";
+  if (appointment.status === "cancelled") return "Agendamento cancelado";
+  if (appointment.status === "no_show") return "Cliente ausente";
+  return "Pagamento conforme o status";
 }
 
 export function AppointmentDetailDialog({
@@ -47,123 +59,110 @@ export function AppointmentDetailDialog({
   open,
   onOpenChange,
   onEdit,
+  onConfirm,
 }: Props) {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
-  if (!appointment) return null;
-
-  const customer = data.customers.find((c) => c.id === appointment.customerId);
-  const service = data.services.find((s) => s.id === appointment.serviceId);
-  const options = data.options.filter((o) =>
-    appointment.optionIds.includes(o.id)
-  );
-
-  const notify = (type: string) => {
-    toast.success(`Aviso simulado: ${type}`);
-  };
-
+  const customer = appointment ? data.customers.find((item) => item.id === appointment.customerId) : undefined;
+  const service = appointment ? data.services.find((item) => item.id === appointment.serviceId) : undefined;
+  const options = appointment ? data.options.filter((item) => appointment.optionIds.includes(item.id)) : [];
+  const duration = appointment
+    ? Math.max(0, Math.round((new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000))
+    : 0;
+  const remaining =
+    appointment && appointment.totalPrice > 0 ? Math.max(0, appointment.totalPrice - appointment.depositAmount) : null;
   const firstName = customer?.name?.split(" ")[0] ?? "";
-  const waMsg = `Oi, ${firstName}! Sobre o horário ${formatDateShort(appointment.startAt)} às ${formatTime(appointment.startAt)}.`;
+  const waMsg = appointment
+    ? `Oi, ${firstName}! Sobre o horário ${recifeDateKey(appointment.startAt).split("-").reverse().join("/")} às ${recifeClock(appointment.startAt)}.`
+    : "";
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-3 pr-6">
-              <DialogTitle className="font-display text-2xl">
-                {customer?.name ?? "Cliente"}
-              </DialogTitle>
-              <StatusBadge status={appointment.status} />
-            </div>
-            <DialogDescription>
-              {appointment.code} · {formatDateShort(appointment.startAt)} ·{" "}
-              {formatTime(appointment.startAt)}–{formatTime(appointment.endAt)}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          className="client-drawer"
+          overlayClassName="bg-black/25 backdrop-blur-[1px]"
+          style={{
+            left: "auto",
+            right: 0,
+            top: 0,
+            bottom: 0,
+            transform: "none",
+            translate: "none",
+            width: "min(100vw, 520px)",
+            maxWidth: "none",
+            height: "100dvh",
+            maxHeight: "none",
+            borderRadius: 0,
+          }}
+        >
+          {appointment ? (
+            <>
+              <DialogHeader className="pr-8">
+                <DialogTitle className="font-display text-2xl text-[var(--color-primary)]">
+                  {customer?.name ?? "Cliente"}
+                </DialogTitle>
+                <DialogDescription>
+                  {appointment.code} · {recifeDateKey(appointment.startAt).split("-").reverse().join("/")} ·{" "}
+                  {recifeClock(appointment.startAt)}–{recifeClock(appointment.endAt)}
+                </DialogDescription>
+              </DialogHeader>
 
-          <div className="space-y-3 text-sm">
-            <dl className="space-y-1.5">
-              {customer?.phone ? (
-                <Row label="WhatsApp" value={displayPhone(customer.phone)} />
-              ) : null}
-              {customer?.email ? <Row label="E-mail" value={customer.email} /> : null}
-              <Row
-                label="Serviços"
-                value={appointmentServiceNames(appointment.notes, service?.name).join(", ") || "—"}
-              />
-              <Row
-                label="Adicionais"
-                value={options.length > 0 ? options.map((o) => o.name).join(", ") : "Nenhum"}
-              />
-              <Row
-                label="Valor"
-                value={`${formatAppointmentAmount(appointment.totalPrice, service?.priceOnRequest)} · sinal ${formatCurrency(appointment.depositAmount)}`}
-              />
-              {appointment.notes ? <Row label="Obs." value={appointment.notes} /> : null}
-            </dl>
-
-            {appointment.history.length > 0 ? (
-              <ul className="max-h-16 space-y-1 overflow-y-auto text-xs text-[var(--color-muted-foreground)]">
-                {appointment.history.map((h) => (
-                  <li key={h.id}>
-                    {formatDateShort(h.at)} {formatTime(h.at)} · {historyLine(h)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => setConfirmCancel(true)}
-              >
-                Cancelar
-              </Button>
-              <div className="ml-auto flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-9 px-0"
-                  aria-label="Editar"
-                  title="Editar"
-                  onClick={() => onEdit?.(appointment)}
-                >
-                  <Pencil />
-                </Button>
-                {customer && (
-                  <Button size="sm" variant="outline" className="w-9 px-0" asChild>
-                    <a
-                      href={whatsappUrl(customer.phone, waMsg)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="WhatsApp"
-                      title="WhatsApp"
-                    >
-                      <WhatsAppIcon />
-                    </a>
-                  </Button>
-                )}
+              <div className="flex flex-wrap items-center gap-2">
+                <AppointmentStatusPill status={appointment.status} />
+                <span className="text-sm text-[var(--color-muted-foreground)]">{paymentLabel(appointment)}</span>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-x-1 border-t border-[var(--color-border)] pt-2">
-              <span className="mr-1 text-xs text-[var(--color-muted-foreground)]">Avisos</span>
-              {(
-                [
-                  ["Confirmação", "confirmação"],
-                  ["Lembrete", "lembrete"],
-                  ["Alteração", "alteração"],
-                  ["Cancelamento", "cancelamento"],
-                ] as const
-              ).map(([label, type]) => (
-                <Button key={type} size="sm" variant="ghost" onClick={() => notify(type)}>
-                  {label}
+              <dl className="space-y-2 text-sm">
+                {customer?.phone ? <Row label="WhatsApp" value={formatCustomerPhone(customer.phone)} /> : null}
+                {customer?.email ? <Row label="E-mail" value={customer.email} /> : null}
+                <Row
+                  label="Serviço"
+                  value={appointmentServiceNames(appointment.notes, service?.name).join(", ") || "—"}
+                />
+                <Row label="Adicionais" value={options.length > 0 ? options.map((item) => item.name).join(", ") : "Nenhum"} />
+                <Row label="Duração" value={formatDuration(duration)} />
+                <Row label="Valor total" value={formatAppointmentAmount(appointment.totalPrice, service?.priceOnRequest)} />
+                <Row label="Sinal" value={formatCurrency(appointment.depositAmount)} />
+                {remaining !== null ? <Row label="Saldo restante" value={formatCurrency(remaining)} /> : null}
+                {appointment.notes ? <Row label="Obs." value={appointment.notes} /> : null}
+              </dl>
+
+              {customer?.phone ? (
+                <Button asChild variant="outline" className="w-full">
+                  <a href={whatsappUrl(customer.phone, waMsg)} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="h-4 w-4" />
+                    Abrir WhatsApp
+                  </a>
                 </Button>
-              ))}
-            </div>
-          </div>
+              ) : null}
+
+              {appointment.history.length > 0 ? (
+                <ul className="max-h-28 space-y-1 overflow-y-auto text-xs text-[var(--color-muted-foreground)]">
+                  {appointment.history.map((entry) => (
+                    <li key={entry.id}>
+                      {formatDateShort(entry.at)} {formatTime(entry.at)} · {historyLine(entry)}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {appointment.status === "pending_payment" && onConfirm ? (
+                  <Button size="sm" onClick={() => onConfirm(appointment)}>
+                    Confirmar
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="destructive" onClick={() => setConfirmCancel(true)}>
+                  Cancelar
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => onEdit?.(appointment)}>
+                  <Pencil className="h-4 w-4" />
+                  Editar
+                </Button>
+              </div>
+            </>
+          ) : null}
         </DialogContent>
       </Dialog>
 
@@ -171,15 +170,14 @@ export function AppointmentDetailDialog({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar este horário?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sai do calendário e do Google.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Sai do calendário e do Google.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]"
               onClick={() => {
+                if (!appointment) return;
                 const id = appointment.id;
                 void dataStore.deleteAppointment(id).then(
                   () => {
@@ -203,20 +201,6 @@ export function AppointmentDetailDialog({
       </AlertDialog>
     </>
   );
-}
-
-function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20.52 3.48A11.8 11.8 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.34-1.66a11.9 11.9 0 0 0 5.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.44-8.43ZM12.07 21.82h-.01a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.65-.24-.38a9.86 9.86 0 0 1-1.51-5.27c0-5.45 4.44-9.88 9.9-9.88 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89Zm5.42-7.4c-.3-.15-1.76-.87-2.03-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.34Z" />
-    </svg>
-  );
-}
-
-function displayPhone(phone: string) {
-  const digits = onlyDigits(phone);
-  const local = digits.startsWith("55") && digits.length > 11 ? digits.slice(2) : digits;
-  return formatPhoneBR(local) || phone;
 }
 
 function historyLine(entry: AppointmentHistoryEntry) {

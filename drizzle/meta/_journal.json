@@ -64,6 +64,27 @@
       "when": 1797635817387,
       "tag": "0008_add_admin_password_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798670000000,
+      "tag": "0009_add_pix_charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798730000000,
+      "tag": "0010_add_schedule_ranges",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798731000000,
+      "tag": "0011_add_lunch_days",
+      "breakpoints": true
     }
   ]
 }

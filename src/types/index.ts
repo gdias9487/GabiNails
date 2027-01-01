@@ -87,17 +87,26 @@ export interface BlockedPeriod {
   };
 }
 
+export interface DayRange {
+  startTime: string;
+  endTime: string;
+}
+
 export interface DaySchedule {
   dayOfWeek: number; // 0 = Sunday
   open: boolean;
   openTime: string; // "09:00"
   closeTime: string; // "18:00"
+  /** Faixas do dia. Sem isso, vale só a abertura e o fechamento. */
+  ranges?: DayRange[];
 }
 
 export interface LunchBreak {
   enabled: boolean;
   startTime: string;
   endTime: string;
+  /** Dias da semana em que o almoço vale. Sem isso, vale em todos. */
+  days?: number[];
 }
 
 export interface StudioSettings {
@@ -113,6 +122,8 @@ export interface StudioSettings {
   slotIntervalMinutes: number;
   schedule: DaySchedule[];
   lunchBreak: LunchBreak;
+  bookingsClosed: boolean;
+  closedBookingsMessage: string;
   cancellationPolicy: string;
   whatsappMessage: string;
 }

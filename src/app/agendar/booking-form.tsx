@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowOut, NailArtComplexMark, NailArtMark } from "@/components/site/marks";
 import { appointmentHoldsTime, bookingDurationMinutes, publicDaySlots, publicHoursFor } from "@/lib/booking-calendar";
 import { clearPixDraft, PIX_TTL_MS, readPixDraft, writePixDraft } from "@/lib/booking-draft";
-import { createTxid } from "@/lib/pix-mock";
+import { createTxid } from "@/lib/booking-draft";
 import { useAppData } from "@/hooks/use-app-data";
+import { PUBLIC_CATALOG, publicCatalogAmount } from "@/lib/public-catalog";
 import { groupCatalogByCategory } from "@/lib/service-categories";
-import { findServiceByName, isQuotedServiceName } from "@/lib/service-price";
 import { calculateDeposit, calculateRemaining } from "@/lib/utils";
 
 const MONTHS = [
@@ -26,15 +26,7 @@ const MONTHS = [
   "Dezembro",
 ];
 
-const CATALOG = [
-  { id: "aplicacao", title: "Aplicação em gel", detail: "Extensor tips, no tamanho que você quiser.", price: 170, fallbackGroup: "Gel", fallbackSort: 0 },
-  { id: "banho", title: "Banho de gel", detail: "Brilho e resistência, no seu tamanho.", price: 125, fallbackGroup: "Gel", fallbackSort: 0 },
-  { id: "esmaltacao", title: "Esmaltação em gel", detail: "Cor em gel, com acabamento duradouro.", price: 80, fallbackGroup: "Gel", fallbackSort: 0 },
-  { id: "manutencao-gel", title: "Manutenção gel", detail: "O alongamento em dia.", price: 115, fallbackGroup: "Manutenção", fallbackSort: 1 },
-  { id: "manutencao-banho", title: "Manutenção banho", detail: "O banho de gel renovado.", price: 105, fallbackGroup: "Manutenção", fallbackSort: 1 },
-  { id: "art", title: "Nail art", detail: "Desenho à mão livre, do traço fino ao detalhe.", price: 0, quote: true, mark: "art", fallbackGroup: "Nail art", fallbackSort: 2 },
-  { id: "art-complex", title: "Nail art complexa", detail: "Mais camadas, volume e desenho elaborado.", price: 0, quote: true, mark: "complex", fallbackGroup: "Nail art", fallbackSort: 2 },
-] as const;
+const CATALOG = PUBLIC_CATALOG;
 
 const EXTRAS = [
   { id: "remocao", title: "Remoção", detail: "Tirar o gel com cuidado.", price: 60 },
@@ -162,13 +154,7 @@ export function BookingForm() {
   const chosenExtras = EXTRAS.filter((item) => extras[item.id].on);
 
   function serviceAmount(item: (typeof catalog)[number]) {
-    if ("quote" in item && item.quote) return { quote: true, amount: 0 };
-    if (isQuotedServiceName(studio.services, item.title)) return { quote: true, amount: 0 };
-    if (item.id === "art") {
-      const saved = findServiceByName(studio.services, item.title);
-      if (saved && saved.price > 0) return { quote: false, amount: saved.price };
-    }
-    return { quote: false, amount: item.price };
+    return publicCatalogAmount(item, studio.services);
   }
 
   const priced = (() => {
@@ -238,6 +224,7 @@ export function BookingForm() {
 
   function slotsFor(iso: string) {
     if (!iso) return [];
+    if (studio.settings.bookingsClosed) return [];
     const offered = publicDaySlots({
       date: iso,
       durationMinutes: bookingDurationMinutes(picked),
@@ -590,6 +577,11 @@ export function BookingForm() {
 
         <fieldset className="booking-step" hidden={step !== 3}>
           <legend>Escolha o horário</legend>
+          {studio.settings.bookingsClosed ? (
+            <p className="tz-note" role="status">
+              {studio.settings.closedBookingsMessage || "As reservas estão fechadas no momento."}
+            </p>
+          ) : null}
           <div className="time-panel">
             <div className="calendar">
               <div className="cal-nav">
@@ -653,9 +645,11 @@ export function BookingForm() {
                 ))}
               </div>
               <p className="tz-note">
-                {date && slotsFor(date).length === 0
-                  ? "Esse dia está fechado. Escolhe outro."
-                  : "Os horários seguem a agenda. Depois de um atendimento, o próximo começa quando ele termina. Fuso de Recife."}
+                {studio.settings.bookingsClosed
+                  ? studio.settings.closedBookingsMessage || "As reservas estão fechadas no momento."
+                  : date && slotsFor(date).length === 0
+                    ? "Esse dia está fechado. Escolhe outro."
+                    : "Os horários cabem na faixa do dia e na duração do serviço. Depois de um atendimento, o próximo começa quando ele termina. Fuso de Recife."}
               </p>
             </div>
           </div>

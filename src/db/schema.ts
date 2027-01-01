@@ -180,6 +180,9 @@ export const studioSettings = pgTable(
     lunchEnabled: boolean("lunch_enabled").notNull(),
     lunchStart: text("lunch_start").notNull(),
     lunchEnd: text("lunch_end").notNull(),
+    lunchDays: text("lunch_days").notNull().default("0,1,2,3,4,5,6"),
+    bookingsClosed: boolean("bookings_closed").notNull().default(false),
+    closedBookingsMessage: text("closed_bookings_message").notNull().default("As reservas estão fechadas no momento."),
     cancellationPolicy: text("cancellation_policy").notNull(),
     whatsappMessage: text("whatsapp_message").notNull(),
     adminPasswordHash: text("admin_password_hash"),
@@ -187,6 +190,16 @@ export const studioSettings = pgTable(
   },
   (table) => [check("studio_settings_singleton", sql`${table.id} = 1`)],
 );
+
+export const pixCharges = pgTable("pix_charges", {
+  txid: text("txid").primaryKey(),
+  amount: integer("amount").notNull(),
+  payload: text("payload").notNull(),
+  pixCopy: text("pix_copy").notNull(),
+  status: text("status").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const daySchedules = pgTable(
   "day_schedules",
@@ -197,4 +210,21 @@ export const daySchedules = pgTable(
     closeTime: text("close_time").notNull(),
   },
   (table) => [check("day_schedules_weekday", sql`${table.dayOfWeek} between 0 and 6`)],
+);
+
+export const dayScheduleRanges = pgTable(
+  "day_schedule_ranges",
+  {
+    id: text("id").primaryKey(),
+    dayOfWeek: smallint("day_of_week")
+      .notNull()
+      .references(() => daySchedules.dayOfWeek, { onDelete: "cascade" }),
+    startTime: text("start_time").notNull(),
+    endTime: text("end_time").notNull(),
+    sortOrder: smallint("sort_order").notNull(),
+  },
+  (table) => [
+    check("day_schedule_ranges_weekday", sql`${table.dayOfWeek} between 0 and 6`),
+    check("day_schedule_ranges_order", sql`${table.endTime} > ${table.startTime}`),
+  ],
 );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { addMinutes, format, parseISO } from "date-fns";
+import { addMinutes, parseISO } from "date-fns";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { dataStore } from "@/lib/repositories/data-store";
 import { getAvailableSlots, hasConflict, buildBusyIntervals } from "@/lib/availability";
 import { appointmentServiceNames } from "@/lib/formatters";
+import { recifeClock, recifeDateKey } from "@/lib/studio-time";
 import { calculateDeposit, onlyDigits } from "@/lib/utils";
 import {
   adminAppointmentSchema,
@@ -39,6 +40,7 @@ interface Props {
   appointment: Appointment | null;
   data: AppData;
   onSaved?: () => void;
+  preset?: { date?: string; startTime?: string };
 }
 
 export function AppointmentFormDialog({
@@ -47,6 +49,7 @@ export function AppointmentFormDialog({
   appointment,
   data,
   onSaved,
+  preset,
 }: Props) {
   const form = useForm<AdminAppointmentValues>({
     resolver: zodResolver(adminAppointmentSchema),
@@ -57,7 +60,7 @@ export function AppointmentFormDialog({
       customerEmail: "",
       serviceId: "",
       optionIds: [],
-      date: format(new Date(), "yyyy-MM-dd"),
+      date: recifeDateKey(),
       startTime: "09:00",
       durationMinutes: 60,
       totalPrice: 0,
@@ -83,9 +86,9 @@ export function AppointmentFormDialog({
     if (!open) return;
     if (appointment) {
       const customer = data.customers.find((c) => c.id === appointment.customerId);
-      const start = parseISO(appointment.startAt);
-      const end = parseISO(appointment.endAt);
-      const duration = Math.round((end.getTime() - start.getTime()) / 60000);
+      const duration = Math.round(
+        (new Date(appointment.endAt).getTime() - new Date(appointment.startAt).getTime()) / 60000,
+      );
       form.reset({
         customerId: appointment.customerId,
         customerName: customer?.name ?? "",
@@ -93,8 +96,8 @@ export function AppointmentFormDialog({
         customerEmail: customer?.email ?? "",
         serviceId: appointment.serviceId,
         optionIds: appointment.optionIds,
-        date: format(start, "yyyy-MM-dd"),
-        startTime: format(start, "HH:mm"),
+        date: recifeDateKey(appointment.startAt),
+        startTime: recifeClock(appointment.startAt),
         durationMinutes: duration,
         totalPrice: appointment.totalPrice,
         status: appointment.status,
@@ -108,15 +111,15 @@ export function AppointmentFormDialog({
         customerEmail: "",
         serviceId: data.services.find((s) => s.active)?.id ?? "",
         optionIds: [],
-        date: format(new Date(), "yyyy-MM-dd"),
-        startTime: "09:00",
+        date: preset?.date ?? recifeDateKey(),
+        startTime: preset?.startTime ?? "09:00",
         durationMinutes: 60,
         totalPrice: 0,
         status: "confirmed",
         notes: "",
       });
     }
-  }, [open, appointment]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, appointment, preset?.date, preset?.startTime]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto price/duration when service/options change (only for new or when service changes)
   useEffect(() => {

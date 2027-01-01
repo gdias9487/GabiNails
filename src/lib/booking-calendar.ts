@@ -1,3 +1,4 @@
+import { lunchAppliesOn, rangesOf, type DayRange } from "@/lib/schedule-ranges";
 import type { BlockedPeriod, BlockFrequency } from "@/types";
 
 const DURATION_MINUTES: Record<string, number> = {
@@ -42,25 +43,31 @@ export type PublicDayHours = {
   open: boolean;
   openTime: string;
   closeTime: string;
-  lunch?: { enabled: boolean; startTime: string; endTime: string } | null;
+  ranges?: DayRange[];
+  lunch?: { enabled: boolean; startTime: string; endTime: string; days?: number[] } | null;
 };
 
 export function publicHoursFor(
   date: string,
-  schedule: Array<{ dayOfWeek: number; open: boolean; openTime: string; closeTime: string }>,
+  schedule: Array<{ dayOfWeek: number; open: boolean; openTime: string; closeTime: string; ranges?: DayRange[] }>,
   lunch?: PublicDayHours["lunch"],
 ): PublicDayHours {
   const weekday = new Date(`${date}T12:00:00-03:00`).getUTCDay();
+  const dayLunch = lunch ? { ...lunch, enabled: lunchAppliesOn(lunch, weekday) } : lunch;
   const day = schedule.find((item) => item.dayOfWeek === weekday);
-  if (day) return { open: day.open, openTime: day.openTime, closeTime: day.closeTime, lunch };
-  if (weekday === 0) return { open: false, openTime: "09:00", closeTime: "18:00", lunch };
-  if (weekday === 6) return { open: true, openTime: "09:00", closeTime: "14:00", lunch };
-  return { open: true, openTime: "09:00", closeTime: "18:00", lunch };
+  if (day) {
+    const ranges = rangesOf(day);
+    return { open: day.open, openTime: ranges[0].startTime, closeTime: ranges[ranges.length - 1].endTime, ranges, lunch: dayLunch };
+  }
+  if (weekday === 0) return { open: false, openTime: "09:00", closeTime: "18:00", lunch: dayLunch };
+  if (weekday === 6) return { open: true, openTime: "09:00", closeTime: "14:00", lunch: dayLunch };
+  return { open: true, openTime: "09:00", closeTime: "18:00", lunch: dayLunch };
 }
 
 /**
- * Grade da prestadora: abertura + intervalo configurado.
- * Se um atendimento ou bloqueio termina fora dessa grade, esse fim também vira horário.
+ * Faixas da prestadora: cada intervalo do dia, da abertura ao fechamento.
+ * Os inícios seguem o passo curto e também o fim de cada atendimento, bloqueio ou almoço.
+ * O serviço precisa caber inteiro dentro da mesma faixa.
  */
 export function publicDaySlots(input: {
   date: string;
@@ -73,13 +80,15 @@ export function publicDaySlots(input: {
   if (!input.hours.open || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return [];
   const duration = Math.max(0, input.durationMinutes) * 60_000;
   if (duration <= 0) return [];
-  const open = recifeStamp(input.date, input.hours.openTime);
-  const close = recifeStamp(input.date, input.hours.closeTime);
-  if (Number.isNaN(open) || Number.isNaN(close) || close <= open) return [];
+  const ranges = rangesOf(input.hours)
+    .map((range) => ({ start: recifeStamp(input.date, range.startTime), end: recifeStamp(input.date, range.endTime) }))
+    .filter((range) => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start);
+  if (ranges.length === 0) return [];
 
   const stepMinutes = Math.floor(input.slotIntervalMinutes);
   const step = (stepMinutes > 0 ? stepMinutes : 30) * 60_000;
-  const lunch = input.hours.lunch;
+  const weekday = recifeWeekday(input.date);
+  const lunch = input.hours.lunch && lunchAppliesOn(input.hours.lunch, weekday) ? input.hours.lunch : null;
   const busy = mergeIntervals([
     ...input.blocks.flatMap((block) => blockIntervals(block, input.date)),
     ...input.busy.map((item) => ({ start: new Date(item.startAt).getTime(), end: new Date(item.endAt).getTime() })),
@@ -89,17 +98,20 @@ export function publicDaySlots(input: {
   ]);
 
   const candidates = new Set<number>();
-  for (let start = open; start + duration <= close; start += step) candidates.add(start);
   const freed = [
     ...input.blocks.flatMap((block) => blockIntervals(block, input.date)),
     ...input.busy.map((item) => ({ start: new Date(item.startAt).getTime(), end: new Date(item.endAt).getTime() })),
+    ...(lunch?.enabled ? [{ start: recifeStamp(input.date, lunch.startTime), end: recifeStamp(input.date, lunch.endTime) }] : []),
   ];
-  for (const item of freed) {
-    if (item.end >= open && item.end + duration <= close) candidates.add(item.end);
+  for (const range of ranges) {
+    for (let start = range.start; start + duration <= range.end; start += step) candidates.add(start);
+    for (const item of freed) {
+      if (item.end >= range.start && item.end + duration <= range.end) candidates.add(item.end);
+    }
   }
 
   return [...candidates]
-    .filter((start) => start >= open && start + duration <= close)
+    .filter((start) => ranges.some((range) => start >= range.start && start + duration <= range.end))
     .filter((start) => !busy.some((item) => start < item.end && start + duration > item.start))
     .sort((a, b) => a - b)
     .map((start) => recifeClock(new Date(start).toISOString()));

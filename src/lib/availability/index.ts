@@ -17,6 +17,7 @@ import type {
   TimeSlot,
 } from "@/types";
 import { blockOccursOn } from "@/lib/recurrence";
+import { lunchAppliesOn, rangesOf } from "@/lib/schedule-ranges";
 import { minutesToTime, overlaps, parseTimeToMinutes } from "@/lib/utils";
 
 export const OCCUPYING_STATUSES: AppointmentStatus[] = [
@@ -120,7 +121,7 @@ export function buildBusyIntervals(params: {
     }
   }
 
-  if (lunchBreak.enabled) {
+  if (lunchAppliesOn(lunchBreak, date.getDay())) {
     intervals.push({
       start: setTimeOnDate(date, lunchBreak.startTime),
       end: setTimeOnDate(date, lunchBreak.endTime),
@@ -160,9 +161,6 @@ export function getAvailableSlots(params: AvailabilityParams): TimeSlot[] {
   const day = getDaySchedule(date, schedule);
   if (!day || !day.open) return [];
 
-  const openAt = setTimeOnDate(date, day.openTime);
-  const closeAt = setTimeOnDate(date, day.closeTime);
-
   const busy = buildBusyIntervals({
     date,
     appointments,
@@ -172,29 +170,36 @@ export function getAvailableSlots(params: AvailabilityParams): TimeSlot[] {
   });
 
   const slots: TimeSlot[] = [];
-  let cursor = openAt;
   const earliest = addMinutes(now, minAdvanceHours * 60);
+  const seen = new Set<number>();
 
-  while (true) {
-    const end = addMinutes(cursor, durationMinutes);
-    if (end > closeAt) break;
+  for (const range of rangesOf(day)) {
+    const openAt = setTimeOnDate(date, range.startTime);
+    const closeAt = setTimeOnDate(date, range.endTime);
+    let cursor = openAt;
 
-    const isPast = isBefore(cursor, earliest);
-    const conflicts = hasConflict(cursor, end, busy);
+    while (true) {
+      const end = addMinutes(cursor, durationMinutes);
+      if (end > closeAt) break;
 
-    if (!isPast && !conflicts) {
-      slots.push({
-        start: new Date(cursor),
-        end: new Date(end),
-        label: minutesToTime(cursor.getHours() * 60 + cursor.getMinutes()),
-      });
+      const isPast = isBefore(cursor, earliest);
+      const conflicts = hasConflict(cursor, end, busy);
+
+      if (!isPast && !conflicts && !seen.has(cursor.getTime())) {
+        seen.add(cursor.getTime());
+        slots.push({
+          start: new Date(cursor),
+          end: new Date(end),
+          label: minutesToTime(cursor.getHours() * 60 + cursor.getMinutes()),
+        });
+      }
+
+      cursor = addMinutes(cursor, slotIntervalMinutes);
+      if (cursor >= closeAt) break;
     }
-
-    cursor = addMinutes(cursor, slotIntervalMinutes);
-    if (cursor >= closeAt) break;
   }
 
-  return slots;
+  return slots.sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 export function canBookAt(params: AvailabilityParams & { startAt: Date }): boolean {

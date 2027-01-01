@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { appointmentHistory, appointments, blockedPeriods, customers, daySchedules, services, studioSettings } from "@/db/schema";
+import { appointmentHistory, appointments, blockedPeriods, customers, dayScheduleRanges, daySchedules, pixCharges, services, studioSettings } from "@/db/schema";
 import {
   addMinutesRecife,
   appointmentHoldsTime,
@@ -15,12 +15,15 @@ import {
   recifeDateTime,
 } from "@/lib/booking-calendar";
 import type { BlockedPeriod } from "@/types";
+import { confirmPaidAppointment } from "@/lib/confirm-paid-appointment";
+import { createImmediateCharge, createPixTxid, efiConfigured, readImmediateCharge } from "@/lib/efi";
+import { attachScheduleRanges, DEFAULT_CLOSED_BOOKINGS_MESSAGE, parseLunchDays } from "@/lib/schedule-ranges";
 import { findServiceByName } from "@/lib/service-price";
 import { calculateDeposit, generateAppointmentCode, generateId, onlyDigits } from "@/lib/utils";
 
 const SERVICE_IDS = new Set(["aplicacao", "banho", "esmaltacao", "manutencao-gel", "manutencao-banho", "art", "art-complex"]);
 
-type ConfirmDepositInput = {
+export type ConfirmDepositInput = {
   service: string | null;
   services?: string[];
   serviceLabel: string;
@@ -81,7 +84,7 @@ function readInput(input: ConfirmDepositInput) {
   if (services.some((id) => !SERVICE_IDS.has(id))) return fail("Esse serviço não está disponível.");
   if (services.length === 0 && lines.length === 0) return fail("Escolhe um serviço ou um extra pra continuar.");
   if (!Number.isFinite(input.total) || input.total < 0 || input.total > 5000) return fail("O valor do serviço não confere.");
-  if (!/^GABI[A-F0-9]{8,32}$/.test(input.txid ?? "")) return fail("O pagamento não foi identificado.");
+  if (!/^[A-Za-z0-9]{26,35}$/.test(input.txid ?? "")) return fail("O pagamento não foi identificado.");
   const now = recifeNow();
   if (input.date < now.date || (input.date === now.date && input.time <= now.time)) {
     return fail("Esse horário já passou.");
@@ -92,18 +95,110 @@ function readInput(input: ConfirmDepositInput) {
   };
 }
 
-export async function confirmDepositPayment(input: ConfirmDepositInput) {
+async function bookingQuote(input: ConfirmDepositInput) {
   const parsed = readInput(input);
   if (!parsed.ok) return parsed;
   const draft = parsed.value;
   const db = getDb();
+  const [settings] = await db
+    .select({
+      depositAmount: studioSettings.depositAmount,
+      slotIntervalMinutes: studioSettings.slotIntervalMinutes,
+      lunchEnabled: studioSettings.lunchEnabled,
+      lunchStart: studioSettings.lunchStart,
+      lunchEnd: studioSettings.lunchEnd,
+      lunchDays: studioSettings.lunchDays,
+      bookingsClosed: studioSettings.bookingsClosed,
+      closedBookingsMessage: studioSettings.closedBookingsMessage,
+    })
+    .from(studioSettings)
+    .limit(1);
+  const catalog = await db.select().from(services);
+  const names = draft.services.map((id) => PUBLIC_SERVICE_TITLES[id]).filter(Boolean);
+  const quoted = names.some((name) => findServiceByName(catalog, name)?.priceOnRequest ?? false);
+  const deposit = quoted ? (settings?.depositAmount ?? 40) : calculateDeposit(draft.total, settings?.depositAmount ?? 40);
+  return { ok: true as const, draft, settings, catalog, names, quoted, deposit };
+}
+
+export async function createDepositCharge(input: ConfirmDepositInput) {
+  if (!efiConfigured()) return fail("O Pix ainda não está configurado.");
+  let requestTxid = /^[A-Za-z0-9]{26,35}$/.test(input.txid ?? "") ? input.txid : createPixTxid();
+  const db = getDb();
+  if (/^[A-Za-z0-9]{26,35}$/.test(input.txid ?? "")) {
+    const [current] = await db.select().from(pixCharges).where(eq(pixCharges.txid, input.txid)).limit(1);
+    if (current && (current.status === "paid" || current.expiresAt.getTime() > Date.now())) {
+      return {
+        ok: true as const,
+        txid: current.txid,
+        pixCopy: current.pixCopy,
+        deposit: current.amount,
+        expiresAt: current.expiresAt.getTime(),
+      };
+    }
+    if (current) requestTxid = createPixTxid();
+  }
+  const prepared = await bookingQuote({ ...input, txid: requestTxid });
+  if (!prepared.ok) return prepared;
+  if (prepared.settings?.bookingsClosed) {
+    return fail(prepared.settings.closedBookingsMessage?.trim() || DEFAULT_CLOSED_BOOKINGS_MESSAGE);
+  }
+
+  const slot = await slotStillOpen(prepared.draft, prepared.settings);
+  if (!slot) return fail("Esse horário não está mais livre. Escolhe outro.");
+
+  const txid = requestTxid;
+  const expiresIn = 15 * 60;
+  try {
+    const charge = await createImmediateCharge({ txid, amount: prepared.deposit, expiresIn });
+    const expiresAt = new Date(Date.now() + expiresIn * 1000);
+    await db
+      .insert(pixCharges)
+      .values({
+        txid: charge.txid,
+        amount: prepared.deposit,
+        payload: JSON.stringify({ ...input, txid: charge.txid }),
+        pixCopy: charge.pixCopy,
+        status: "active",
+        expiresAt,
+      })
+      .onConflictDoNothing();
+    return { ok: true as const, txid: charge.txid, pixCopy: charge.pixCopy, deposit: prepared.deposit, expiresAt: expiresAt.getTime() };
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : "Não consegui gerar o Pix do sinal.");
+  }
+}
+
+export async function confirmDepositPayment(input: ConfirmDepositInput) {
+  const db = getDb();
+  const txid = input.txid ?? "";
+  const [charge] = await db.select().from(pixCharges).where(eq(pixCharges.txid, txid)).limit(1);
+  if (!charge) return fail("O pagamento não foi identificado.");
+  let paid = false;
+  try {
+    const remote = await readImmediateCharge(txid);
+    paid = remote.status === "CONCLUIDA" && Number(remote.amount) === charge.amount;
+  } catch {
+    return fail("Ainda não consegui confirmar o Pix.");
+  }
+  if (!paid) return fail("O Pix do sinal ainda não caiu.");
+  const stored = JSON.parse(charge.payload) as ConfirmDepositInput;
+  const parsed = readInput({ ...stored, txid });
+  if (!parsed.ok) return parsed;
+  const draft = parsed.value;
 
   const [existing] = await db
     .select({ id: appointments.id })
     .from(appointments)
     .where(eq(appointments.pixTxid, draft.txid))
     .limit(1);
-  if (existing) return { ok: true as const };
+  if (existing) {
+    try {
+      await confirmPaidAppointment(existing.id);
+      return { ok: true as const };
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : "O Pix caiu, mas não consegui colocar o horário na agenda.");
+    }
+  }
 
   const [settings] = await db
     .select({
@@ -112,6 +207,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       lunchEnabled: studioSettings.lunchEnabled,
       lunchStart: studioSettings.lunchStart,
       lunchEnd: studioSettings.lunchEnd,
+      lunchDays: studioSettings.lunchDays,
     })
     .from(studioSettings)
     .limit(1);
@@ -137,8 +233,9 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
         }
       : undefined,
   }));
-  const [scheduleRows, appointmentRows] = await Promise.all([
+  const [scheduleRows, rangeRows, appointmentRows] = await Promise.all([
     db.select().from(daySchedules),
+    db.select().from(dayScheduleRanges),
     db
       .select({ startAt: appointments.startAt, endAt: appointments.endAt, status: appointments.status })
       .from(appointments),
@@ -147,10 +244,11 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
     date: draft.date,
     durationMinutes: minutes,
     slotIntervalMinutes: settings?.slotIntervalMinutes ?? 30,
-    hours: publicHoursFor(draft.date, scheduleRows, {
+    hours: publicHoursFor(draft.date, attachScheduleRanges(scheduleRows, rangeRows), {
       enabled: settings?.lunchEnabled ?? false,
       startTime: settings?.lunchStart ?? "12:00",
       endTime: settings?.lunchEnd ?? "13:00",
+      days: parseLunchDays(settings?.lunchDays),
     }),
     blocks,
     busy: appointmentRows
@@ -161,7 +259,8 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       })),
   });
   if (!offered.includes(draft.time)) {
-    return fail("Esse horário não está mais livre. Escolhe outro.");
+    await db.update(pixCharges).set({ status: "paid" }).where(eq(pixCharges.txid, txid));
+    return fail("O Pix caiu, mas esse horário não está mais livre. Fala comigo no WhatsApp.");
   }
 
   try {
@@ -204,7 +303,7 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       serviceId,
       startAt: new Date(startAt),
       endAt: new Date(endAt),
-      status: "pending_payment",
+      status: "confirmed",
       totalPrice,
       depositAmount: deposit,
       notes: [
@@ -223,13 +322,74 @@ export async function confirmDepositPayment(input: ConfirmDepositInput) {
       id: generateId("hist"),
       appointmentId,
       at: now,
-      action: "Aguardando comprovante",
-      detail: `Sinal de R$ ${deposit}. Confirmo depois do comprovante.`,
+      action: "Agendamento confirmado",
+      detail: `Sinal de R$ ${deposit} recebido no Pix.`,
     });
+    await db.update(pixCharges).set({ status: "paid" }).where(eq(pixCharges.txid, txid));
+    await confirmPaidAppointment(appointmentId);
   } catch (error) {
-    if (uniqueViolation(error)) return { ok: true as const };
-    return fail("Não consegui salvar o horário depois do sinal.");
+    if (uniqueViolation(error)) {
+      await db.update(pixCharges).set({ status: "paid" }).where(eq(pixCharges.txid, txid));
+      const [saved] = await db.select({ id: appointments.id }).from(appointments).where(eq(appointments.pixTxid, draft.txid)).limit(1);
+      if (saved) {
+        try {
+          await confirmPaidAppointment(saved.id);
+        } catch (calendarError) {
+          return fail(calendarError instanceof Error ? calendarError.message : "O Pix caiu, mas não consegui colocar o horário na agenda.");
+        }
+      }
+      return { ok: true as const };
+    }
+    return fail(error instanceof Error && error.message.startsWith("Google Agenda")
+      ? error.message
+      : "Não consegui salvar o horário depois do sinal.");
   }
 
   return { ok: true as const };
+}
+
+async function slotStillOpen(
+  draft: { date: string; time: string; services: string[] },
+  settings: { slotIntervalMinutes: number; lunchEnabled: boolean; lunchStart: string; lunchEnd: string; lunchDays?: string } | undefined,
+) {
+  const db = getDb();
+  const minutes = bookingDurationMinutes(draft.services);
+  const blockRows = await db.select().from(blockedPeriods);
+  const blocks: BlockedPeriod[] = blockRows.map((row) => ({
+    id: row.id,
+    startAt: row.startAt instanceof Date ? row.startAt.toISOString() : new Date(row.startAt).toISOString(),
+    endAt: row.endAt instanceof Date ? row.endAt.toISOString() : new Date(row.endAt).toISOString(),
+    reason: row.reason,
+    allDay: row.allDay,
+    recurrence: isBlockFrequency(row.recurrence)
+      ? {
+          frequency: row.recurrence,
+          ...(row.recurrenceUntil ? { until: String(row.recurrenceUntil).slice(0, 10) } : {}),
+        }
+      : undefined,
+  }));
+  const [scheduleRows, rangeRows, appointmentRows] = await Promise.all([
+    db.select().from(daySchedules),
+    db.select().from(dayScheduleRanges),
+    db.select({ startAt: appointments.startAt, endAt: appointments.endAt, status: appointments.status }).from(appointments),
+  ]);
+  const offered = publicDaySlots({
+    date: draft.date,
+    durationMinutes: minutes,
+    slotIntervalMinutes: settings?.slotIntervalMinutes ?? 30,
+    hours: publicHoursFor(draft.date, attachScheduleRanges(scheduleRows, rangeRows), {
+      enabled: settings?.lunchEnabled ?? false,
+      startTime: settings?.lunchStart ?? "12:00",
+      endTime: settings?.lunchEnd ?? "13:00",
+      days: parseLunchDays(settings?.lunchDays),
+    }),
+    blocks,
+    busy: appointmentRows
+      .filter((row) => appointmentHoldsTime(row.status))
+      .map((row) => ({
+        startAt: row.startAt instanceof Date ? row.startAt.toISOString() : new Date(row.startAt).toISOString(),
+        endAt: row.endAt instanceof Date ? row.endAt.toISOString() : new Date(row.endAt).toISOString(),
+      })),
+  });
+  return offered.includes(draft.time);
 }
