@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 const SERVICES = [
   {
     photo: "gel",
-    src: "/hero-nails.png",
-    alt: "Aplicação em gel",
+    src: "/servico-aplicacao-gel.jpg",
+    alt: "Aplicação em gel com unhas stiletto rosa",
     tag: "01 / APLICAÇÃO",
     title: "Aplicação em gel",
     text: "Extensor tips, no tamanho que você quiser.",
@@ -20,8 +20,8 @@ const SERVICES = [
   },
   {
     photo: "classic",
-    src: "/home2.png",
-    alt: "Banho de gel",
+    src: "/servico-banho-de-gel.jpg",
+    alt: "Banho de gel com unhas cinza em degradê",
     tag: "02 / BANHO DE GEL",
     title: "Banho de gel",
     text: "Brilho e resistência, no tamanho da sua unha.",
@@ -29,8 +29,8 @@ const SERVICES = [
   },
   {
     photo: "art",
-    src: "/home1.png",
-    alt: "Nail art à mão livre",
+    src: "/servico-nail-art.jpg",
+    alt: "Nail art à mão livre com desenhos coloridos",
     tag: "03 / NAIL ART",
     title: "Nail art à mão livre",
     text: "Do detalhe delicado à arte minuciosa.",
