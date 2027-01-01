@@ -70,14 +70,16 @@ export function SiteFrame({
         <p>
           Unhas criativas e autênticas © <span>{year}</span>
         </p>
-        <a href="https://www.instagram.com/gabibarrosnails/" target="_blank" rel="noopener noreferrer">
-          Instagram <ArrowOut />
-        </a>
-        <a href="https://wa.me/5581982122921" target="_blank" rel="noopener noreferrer">
-          WhatsApp <ArrowOut />
-        </a>
-        <a href={booking ? "/" : "#home"}>{booking ? "Voltar ao início ↑" : "Voltar ao topo ↑"}</a>
-        <a href="https://maps.app.goo.gl/xHxXZkE8vMqjG4s26" target="_blank" rel="noopener noreferrer">
+        <nav className="footer-links" aria-label="Rodapé">
+          <a href="https://www.instagram.com/gabibarrosnails/" target="_blank" rel="noopener noreferrer">
+            Instagram <ArrowOut />
+          </a>
+          <a href="https://wa.me/5581982122921" target="_blank" rel="noopener noreferrer">
+            WhatsApp <ArrowOut />
+          </a>
+          <a href={booking ? "/" : "#home"}>{booking ? "Voltar ao início ↑" : "Voltar ao topo ↑"}</a>
+        </nav>
+        <a className="footer-address" href="https://maps.app.goo.gl/xHxXZkE8vMqjG4s26" target="_blank" rel="noopener noreferrer">
           Endereço: Rua José Veloso, 31, San Martin, Recife - PE, 50761-250.
         </a>
       </footer>
